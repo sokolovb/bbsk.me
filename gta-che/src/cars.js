@@ -65,10 +65,10 @@ export class Car{
     if(!air&&!wet){const ice=C.onIce,slick=ice?.26:.66,tr=ice?.42:.8;if(this.thr>0){f+=s.acc*tr*this.thr*(1-clamp(f/s.vmax,0,1)**1.6)*(f<0?2:1)*dt}else if(this.thr<0){f+=f>.4?this.thr*(ice?4.2:6)*dt:s.acc*.6*this.thr*(1-clamp(-f/11,0,1))*dt}
       if(this.brk){const b=this.brk*(ice?4:15)*dt;f=Math.abs(f)<b?0:f-Math.sign(f)*b}if(this.hb)f-=clamp(f,-1,1)*7*dt;f-=f*(.06+.0012*Math.abs(f))*dt;if(this.thr||Math.abs(f)>.4)f+=7.5*Math.sin(this.pit)*dt;if(!this.thr)f-=clamp(f,-1,1)*1.1*dt;
       const G=s.grip*(this.hb?.24:1)*slick;const dl=G*(1+Math.abs(l)*.18)*1.4*dt;l=Math.abs(l)<dl?0:l-Math.sign(l)*dl;
-      const ms=lerp(.62,.075,clamp(Math.abs(f)/42,0,1)**.62);this.steer+=clamp(this.str*ms-this.steer,-dt*3.2,dt*3.2);let yaw=-f*Math.tan(this.steer)/(s.len*.625);const mx=s.grip*(ice?.75:1.25)/Math.max(Math.abs(f),3);yaw=clamp(yaw,-mx,mx)*(this.hb&&Math.abs(f)>5?1.75:1);this.yr=lerp(this.yr||0,yaw,Math.min(1,dt*9));this.skid=this.hb&&Math.abs(f)>6||Math.abs(l)>3.2;this.acc=(f-this.f)/dt}
+      const ms=lerp(.62,.075,clamp(Math.abs(f)/42,0,1)**.62);this.steer+=clamp(this.str*ms-this.steer,-dt*3.2,dt*3.2);let yaw=-f*Math.tan(this.steer)/(s.len*.625);const mx=s.grip*(ice?.75:1.25)/Math.max(Math.abs(f),3);yaw=clamp(yaw,-mx,mx)*(this.hb&&Math.abs(f)>5?1.75:1);this.yr=lerp(this.yr||0,yaw,Math.min(1,dt*9));this.skid=this.hb&&Math.abs(f)>6||Math.abs(l)>3.2;this.acc=dt>0?(f-this.f)/dt:0}
     else if(wet){f*=1-dt*1.6;l*=1-dt*1.6;this.yr=0;this.sink=(this.sink||0)+dt;this.skid=false}else this.skid=false;
     this.h+=(this.yr||0)*dt;const S=Math.sin(this.h),Cc=Math.cos(this.h);this.f=f;this.l=l;this.vx=f*S-l*Cc;this.vz=f*Cc+l*S;
-    const ox=this.x,oz=this.z;const ok=C.step(this,this.x+this.vx*dt,this.z+this.vz*dt);if(!ok){const k=this.speed;const ax=(this.x-ox)/dt,az=(this.z-oz)/dt;this.vx=ax*.75;this.vz=az*.75;if(k>7)this.bump(k*.5)}
+    const ox=this.x,oz=this.z;const ok=C.step(this,this.x+this.vx*dt,this.z+this.vz*dt);if(!ok&&dt>0){const k=this.speed;const ax=(this.x-ox)/dt,az=(this.z-oz)/dt;this.vx=ax*.75;this.vz=az*.75;if(k>7)this.bump(k*.5)}
     // стены: три круга вдоль кузова
     const r=s.wid*.5,off=s.len/2-r;for(const k of[off,0,-off]){const o={x:this.x+S*k,z:this.z+Cc*k,y:this.y},px=o.x,pz=o.z,n=C.collide(o,r);if(n){this.x+=o.x-px;this.z+=o.z-pz;const vn=this.vx*n[0]+this.vz*n[1];if(vn<0){this.vx-=n[0]*vn*1.25;this.vz-=n[1]*vn*1.25;this.h+=clamp((S*n[1]-Cc*n[0])*Math.sign(k)*vn*.006,-.05,.05)*-1;if(vn<-4)this.bump(-vn)}}}
     // высота

@@ -14,7 +14,7 @@ const E=new T.Euler,Q=new T.Quaternion;
 export class Person{
   constructor(scene,def){this.scene=scene;this.def=def||pick(PEDS);const g=bodyGeo(this.def,false),m=this.mesh=new T.SkinnedMesh(g,mat);m.castShadow=true;m.receiveShadow=true;const B=BN.map(()=>new T.Bone);BN.forEach(([,p,x,y,z],i)=>{const q=p<0?[0,0,0,0,0]:BN[p];B[i].position.set(x-q[2],y-q[3],z-q[4]);p<0?m.add(B[i]):B[p].add(B[i])});m.updateMatrixWorld(true);m.bind(new T.Skeleton(B));this.B=B;this.b={};BN.forEach((n,i)=>this.b[n[0]]=B[i]);
     this.gun=new T.Mesh(GUNS[2],gmat);this.gun.visible=false;this.gun.position.set(-.005,-.32,.02);this.gun.rotation.x=Math.PI/2;this.b.foreR.add(this.gun);scene.add(m);
-    this.x=this.y=this.z=0;this.h=0;this.vy=0;this.sp=0;this.ph=rnd(6);this.hp=60;this.punch=0;this.aim=0;this.pitch=0;this.fall=0;this.stun=0;this.weapon=0;this.sit=false;this.dead=false;this.kx=this.kz=0;this.cur={};this.recoil=0;this.up=0;this.swing=0}
+    this.x=this.y=this.z=0;this.h=0;this.vy=0;this.sp=0;this.ph=rnd(6);this.hp=60;this.punch=0;this.aim=0;this.pitch=0;this.fall=0;this.stun=0;this.weapon=0;this.sit=false;this.dead=false;this.kx=this.kz=0;this.cur={};this.recoil=0;this.up=0;this.swing=0;this.side=Math.random()<.5?-1:1}
   /** Подробная модель вблизи, упрощённая вдали */
   lod(d,max){const h=d<(this.hd?max+4:max);if(h!==this.hd){this.hd=h;this.mesh.geometry=bodyGeo(this.def,h)}this.mesh.castShadow=d<70}
   setGun(i){this.weapon=i;if(GUNS[i])this.gun.geometry=GUNS[i];this.gun.visible=!!GUNS[i]}

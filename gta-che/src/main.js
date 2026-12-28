@@ -23,7 +23,7 @@ let drag=false;$('c').addEventListener('mousedown',e=>{if(state!=='play')return;
 addEventListener('mousemove',e=>{if(state==='play'&&!map&&(document.pointerLockElement||drag))G.mouse(clampM(e.movementX),clampM(e.movementY))});const clampM=v=>Math.abs(v)>350?0:v;
 addEventListener('contextmenu',e=>e.preventDefault());addEventListener('wheel',e=>{if(state==='play'&&!map)G.cycle(e.deltaY>0?1:-1)},{passive:true});
 let last=performance.now(),oa=0;G.fps=60;
-function frame(t){requestAnimationFrame(frame);let dt=Math.min((t-last)/1000,.1);last=t;if(state==='load')return;G.fps+=(1/Math.max(dt,.001)-G.fps)*.05;
+function frame(t){requestAnimationFrame(frame);let dt=Math.min((t-last)/1000,.1);last=t;if(!(dt>0))dt=.001;if(state==='load')return;G.fps+=(1/Math.max(dt,.001)-G.fps)*.05;
   if(state==='play'&&!map){const n=dt>.034?Math.ceil(dt/.034):1;for(let i=0;i<n;i++)G.update(dt/n);hud.draw(G,dt)}else if(state==='menu'){oa+=dt*.06;const b=G.city.d.poi['Воскресенский собор'];G.world.time=16.1;const by=E(...b);G.world.update(0,{x:b[0],y:by,z:b[1]},1200);G.world.env(r,G.city);G.snow.update(dt,G.camera,.3,r.domElement.height);G.city.night.value=G.world.night;G.city.update(b[0],b[1],dt,1100);G.camera.position.set(b[0]+Math.sin(oa)*62,by+27,b[1]+Math.cos(oa)*62);G.camera.lookAt(b[0],by+10,b[1])}
   r.render(G.scene,G.camera)}
 requestAnimationFrame(frame);let q0='mid';try{q0=localStorage.gpq||'mid'}catch{}
