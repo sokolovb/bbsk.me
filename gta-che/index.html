@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Горячий прокат: Череповец</title>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
+<style>
+:root{--hot:#ff8a2c;--steel:#151b1f;--ink:#f3efe6}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#12171a;color:var(--ink);font-family:"PT Sans Narrow","Arial Narrow","Roboto Condensed",Arial,sans-serif;user-select:none;-webkit-user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud>*{position:fixed;pointer-events:none;text-shadow:0 1px 3px #000b}.menu #hud,.load #hud,.pause #hud{display:none}
+#radar{left:24px;bottom:24px;width:210px;height:210px;border-radius:14px 14px 14px 40px;border:3px solid var(--steel);box-shadow:0 0 0 1.5px var(--hot)}
+#bars{left:24px;bottom:246px;width:210px}#bars div{height:7px;background:#0b0e10b0;margin-top:4px;overflow:hidden;border-radius:2px}#bars i{display:block;height:100%}#hp{background:#e2553a}#arm{background:#e9eef0}#st{background:#e0b04a}
+#tr{right:28px;top:22px;text-align:right;line-height:1.05}#money{font-size:34px;font-weight:700;color:#ffc27a}#clock{font-size:22px;opacity:.9;margin-top:2px}
+#stars{display:flex;gap:7px;justify-content:flex-end;margin-top:10px}#stars i{width:20px;height:15px;border-radius:9px 9px 2px 2px;background:#0b0e1090;border-bottom:4px solid #0b0e10}#stars i.on{background:#ff4a34;box-shadow:0 0 12px #ff4a34;animation:bl .5s steps(2) infinite}#stars i.on:nth-child(even){background:#4a8cff;box-shadow:0 0 12px #4a8cff;animation-delay:.25s}#stars i.fade{opacity:.45}@keyframes bl{50%{filter:brightness(.55)}}
+#wp{margin-top:12px;font-size:19px}#ammo{font-size:26px;font-weight:700}
+#speed{right:28px;bottom:26px;text-align:right}#kmh{font-size:62px;font-weight:700;line-height:.9}#speed small{font-size:17px;opacity:.8}#speed div{width:150px;height:5px;background:#0b0e10b0;margin:8px 0 0 auto}#chp{display:block;height:100%;background:var(--hot)}
+#cross{left:50%;top:50%;width:22px;height:22px;margin:-11px;border:2px solid #fffc;border-radius:50%}#cross:after{content:"";position:absolute;inset:7px;border-radius:50%;background:var(--hot)}
+.pop{opacity:0;transition:opacity .3s}.pop.on{opacity:1}
+#street{right:28px;bottom:128px;font-size:27px;font-style:italic;color:#ffe2bd}#carname{right:28px;bottom:164px;font-size:22px}#toast{left:50%;top:14%;transform:translateX(-50%);font-size:24px;background:#151b1fd9;padding:7px 18px;border-left:4px solid var(--hot)}
+#radio{left:50%;top:5%;transform:translateX(-50%);text-align:center;font-size:18px}#radio b{display:block;font-size:30px;color:var(--hot)}
+#place{left:50%;top:24%;transform:translateX(-50%);text-align:center;white-space:nowrap}#place small{display:block;font-size:17px;color:#ffc27a}#place b{font-size:42px}
+#big{inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#0b0e1080}#big b{font-size:min(110px,12vw);letter-spacing:.02em}#big span{font-size:24px}.out #c{filter:grayscale(.85) contrast(1.1)}
+#hint{left:50%;bottom:9%;transform:translateX(-50%);font-size:20px}kbd{font:inherit;font-weight:700;background:#f3efe6;color:#151b1f;border-radius:4px;padding:1px 8px;text-shadow:none}
+#hurt{inset:0;opacity:0;transition:opacity .35s;box-shadow:inset 0 0 130px 30px #d8371c}#alert{inset:0;box-shadow:inset 0 0 90px #4a8cff}#fade{inset:0;background:#000;opacity:0;transition:opacity .6s}#fade.on{opacity:1;transition:none}
+#map{position:fixed;inset:0;background:#0e1316f0;display:none;place-items:center;align-content:center;gap:8px}#map.on{display:grid}
+#ui{position:fixed;inset:0;display:none;overflow:auto;background:linear-gradient(90deg,#10161af2 0,#10161ad0 38%,#10161a00 75%)}.menu #ui,.pause #ui,.load #ui{display:block}.load #ui{background:#10161a}
+#ui main{padding:min(9vh,80px) 6vw 28px;max-width:620px}h1{font-size:clamp(54px,8vw,104px);line-height:.86;margin:0;font-weight:700;letter-spacing:-.02em;color:var(--hot);text-transform:uppercase}h1 span{display:block;color:var(--ink);font-size:.36em;letter-spacing:.02em;margin-top:14px}
+#ui p{font-size:19px;line-height:1.4;max-width:46ch}.load .r,.menu .l,.pause .l{display:none}#ls{font-size:20px}.track{height:8px;background:#2a343a;max-width:420px}#bar{height:100%;width:0;background:var(--hot);transition:width .3s}
+button{font:inherit;cursor:pointer;border:0;color:inherit}button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}#go{background:var(--hot);color:#1a1009;font-size:28px;font-weight:700;padding:12px 38px;border-radius:3px}#go:hover{background:#ffa050}
+.set{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;margin:22px 0;font-size:18px}.seg{display:inline-flex}.seg button{background:#2a343a;padding:7px 14px;font-size:17px}.seg button[aria-pressed=true]{background:var(--ink);color:#151b1f}input{accent-color:var(--hot);width:110px;vertical-align:middle}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:5px 16px;font-size:18px;margin:0}dt{color:#ffc27a}dd{margin:0}footer{font-size:14px;opacity:.75;margin-top:22px}footer a{color:inherit}
+</style></head><body class="load"><canvas id="c"></canvas>
+<div id="hud"><canvas id="radar" width="420" height="420"></canvas><div id="bars"><div><i id="arm"></i></div><div><i id="hp"></i></div><div><i id="st"></i></div></div>
+<div id="tr"><div id="money"></div><div id="clock"></div><div id="stars"></div><div id="wp"><div id="wname"></div><div id="ammo"></div></div></div>
+<div id="speed"><span id="kmh">0</span> <small>км/ч</small><div><i id="chp"></i></div></div><div id="cross"></div>
+<div id="street" class="pop"></div><div id="carname" class="pop"></div><div id="toast" class="pop"></div><div id="radio" class="pop"></div><div id="place" class="pop"></div><div id="hint"><kbd>F</kbd> сесть в машину</div>
+<div id="hurt"></div><div id="alert" class="pop"></div><div id="big" class="pop"></div><div id="fade"></div></div>
+<div id="map"><canvas id="mapc"></canvas><div><kbd>M</kbd> закрыть карту</div></div>
+<div id="ui"><main><h1>Горячий прокат<span>Череповец, двухтысячные</span></h1>
+<div class="l"><p id="ls">Загрузка</p><div class="track"><div id="bar"></div></div></div>
+<div class="r"><p>Джим вырос здесь: школа, двор, гаражи, коробка с хоккеем и горка до темноты. Родители друзей на комбинате, над крышами зарево плавки. До Нового года пара дней, вся компания наконец в сборе, и заснеженный город ваш.</p><button id="go">Играть</button>
+<div class="set"><span>Графика <span class="seg"><button data-q="low">Низкая</button><button data-q="mid">Средняя</button><button data-q="high">Высокая</button></span></span><label>Мышь <input id="sens" type="range" min=".4" max="2.2" step=".1" value="1"></label><label>Звук <input id="vol" type="range" min="0" max="1" step=".05" value=".8"></label></div>
+<dl><dt>WASD, мышь</dt><dd>движение и обзор</dd><dt>Shift, пробел</dt><dd>бег, прыжок, в машине ручник</dd><dt>F</dt><dd>сесть, угнать, выйти</dd><dt>ЛКМ, ПКМ</dt><dd>удар или выстрел, прицел</dd><dt>1–4, колесо</dt><dd>оружие</dd><dt>R</dt><dd>перезарядка, в машине радио</dd><dt>H, G</dt><dd>гудок, сирена патрульной</dd><dt>V, C, M</dt><dd>камера, взгляд назад, карта</dd><dt>P</dt><dd>пауза</dd></dl>
+<footer>Карта: © участники <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, ODbL. Персонажи, машины и события вымышлены.</footer></div></main></div>
+<script type="module" src="src/main.js"></script></body></html>
