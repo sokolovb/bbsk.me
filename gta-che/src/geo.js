@@ -10,7 +10,7 @@ export function col(h){if(typeof h!=='number')return h;let c=cc.get(h);if(!c){co
 export const mul=(h,k)=>{const c=col(h);return[c[0]*k,c[1]*k,c[2]*k]};
 /** Накопитель треугольников с цветом вершин */
 export class Geo{
-  constructor(){this.p=[];this.n=[];this.u=[];this.c=[];this.i=[]}
+  constructor(){this.p=[];this.n=[];this.u=[];this.c=[];this.i=[];this.sg=[]}
   get empty(){return !this.i.length}
   v(x,y,z,nx,ny,nz,u,v,c){this.p.push(x,y,z);this.n.push(nx,ny,nz);this.u.push(u,v);this.c.push(c[0],c[1],c[2]);return this.p.length/3-1}
   // a,b,c,d против часовой, нормаль считается сама

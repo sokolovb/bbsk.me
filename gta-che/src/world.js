@@ -1,3 +1,4 @@
+import {E} from './relief.js';
 import * as T from 'three';
 import {lerp,clamp,rnd} from './geo.js';
 const K=[// декабрь: час, зенит, горизонт, солнце, сила солнца, рассеянный, ночь
@@ -20,13 +21,13 @@ gl_FragColor=vec4(c,1.);
   update(dt,p,view){this.time=(this.time+dt/60)%24;this.u.t.value+=dt;const h=this.time;let i=0;while(K[i+1][0]<h)i++;const A=K[i],B=K[i+1],t=(h-A[0])/(B[0]-A[0]),mix=(k,o)=>o.copy(a.setHex(A[k])).lerp(b.setHex(B[k]),t);mix(1,this.u.top.value);mix(2,this.u.hor.value);mix(3,this.u.sc.value);
     this.night=lerp(A[6],B[6],t);this.u.night.value=this.night;const day=h>8.4&&h<16.4,an=day?(h-8.4)/8*Math.PI:((h<12?h+24:h)-16.4)/16*Math.PI,el=Math.max(Math.sin(an)*(day?.62:1.1),.17);const d=this.u.sun.value.set(-Math.cos(an)*-1*-1,el*.85,.42).normalize();
     this.sun.color.copy(this.u.sc.value);this.sun.intensity=lerp(A[4],B[4],t);this.hemi.intensity=lerp(A[5],B[5],t)*1.65;this.hemi.color.copy(this.u.top.value).lerp(this.u.hor.value,.6).lerp(a.setRGB(1,1,1),.35);const g=.6;const px=Math.round(p.x/g)*g,pz=Math.round(p.z/g)*g;this.sun.target.position.set(px,p.y,pz);this.sun.position.set(px+d.x*200,p.y+d.y*200,pz+d.z*200);
-    const f=this.scene.fog;f.color.copy(this.u.hor.value);f.near=view*.16;f.far=view;this.sky.position.set(p.x,0,p.z)}
+    const f=this.scene.fog;f.color.copy(this.u.hor.value);f.near=view*.16;f.far=view;this.sky.position.set(p.x,p.y,p.z)}
 }
 /** Пул частиц: огонь, дым, искры, гильзы */
 export class FX{
   constructor(scene,n=900){this.n=n;this.k=0;this.P=[];this.pos=new Float32Array(n*3);this.c=new Float32Array(n*4);this.s=new Float32Array(n);const g=this.g=new T.BufferGeometry;g.setAttribute('position',new T.BufferAttribute(this.pos,3));g.setAttribute('col',new T.BufferAttribute(this.c,4));g.setAttribute('sz',new T.BufferAttribute(this.s,1));for(let i=0;i<n;i++)this.P.push({l:0});
     const m=new T.ShaderMaterial({transparent:true,depthWrite:false,vertexShader:'attribute vec4 col;attribute float sz;varying vec4 c;void main(){c=col;vec4 p=modelViewMatrix*vec4(position,1.);gl_PointSize=sz*620./max(-p.z,.3);gl_Position=projectionMatrix*p;}',fragmentShader:'varying vec4 c;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(c.rgb,c.a*smoothstep(1.,.25,d));\n#include <colorspace_fragment>\n}'});const o=new T.Points(g,m);o.frustumCulled=false;o.renderOrder=8;scene.add(o)}
-  add(x,y,z,vx,vy,vz,life,s0,s1,c,a=1,g=0){const p=this.P[this.k];this.k=(this.k+1)%this.n;Object.assign(p,{x,y,z,vx,vy,vz,l:life,L:life,s0,s1,c,a,g})}
+  add(x,y,z,vx,vy,vz,life,s0,s1,c,a=1,g=0){const p=this.P[this.k];this.k=(this.k+1)%this.n;Object.assign(p,{x,y:y+E(x,z),z,vx,vy,vz,l:life,L:life,s0,s1,c,a,g})}
   smoke(x,y,z,k=.25,s=1){this.add(x,y,z,rnd(-.4,.4),rnd(1.2,2.4),rnd(-.4,.4),rnd(1,2),.5*s,2*s,[k,k,k],.5)}
   flame(x,y,z,s=1){this.add(x+rnd(-.4,.4)*s,y,z+rnd(-.4,.4)*s,0,rnd(1.5,3),0,rnd(.3,.6),.9*s,.2,[1,rnd(.25,.6),.05],.9)}
   spark(x,y,z,n=6){for(let i=0;i<n;i++)this.add(x,y,z,rnd(-4,4),rnd(1,5),rnd(-4,4),rnd(.2,.5),.09,.03,[1,.75,.3],1,12)}

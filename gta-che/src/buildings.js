@@ -1,4 +1,5 @@
 import {K,E,W,N,S,edge,off,longest,face,streetFace,house,fence,kitMats} from './kit.js';
+import {cv,tex} from './textures.js';
 /* Узнаваемые здания Череповца. Контуры — с карты, облик — по фотографиям.
    LM: номер здания в city.json → функция постройки. Общие дома для них не рисуются. */
 const WH=0xf4f1ea,GD=0xe9bd4e,at=d=>Math.atan2(d[0],d[1]),PI=Math.PI;
@@ -59,6 +60,43 @@ const LM={
     for(let i=0;i<6;i++)k.win(L/2-6.5+i*2.6,.3,2.4,3,'shop',{b:.12,fr:0});k.box(L/2,3.5,2,18,.35,4.2,0xf0ede4);for(const a of[-8,0,8])k.box(L/2+a,0,3.6,.25,3.5,.25,0x8a8f92);
     k.text('ЧЕРЕПОВЕЦ',L*.27,9.5,-.4,13,1.6,null,'#33383c',1.6);k.text('АВТОВОКЗАЛ',L*.72,9.5,-.4,14,1.75,null,'#33383c',1.6);for(let a=2;a<L;a+=3)k.box(a,8.4,-.6,.08,1.5,.08,0x777c80)}},
   // ---------- культура, спорт, власть
+  // бывший ДК «Аммофос»: туф в полоску, угловая башня со сквозным верхом, галерея вдоль Первомайской
+  4:{n:'Дворец химиков',f(C,b){const P=b.P,tf=0x8f5a47,hi=0x9f6955,dk=0x5a372d,vo=0x241c1a,m='plank',gl=0x9fc0dc,G=q=>C.geo(...b.c,q),KE=(Q,i)=>{const e=edge(Q,i);return{k:new K(C,e.c[0],e.c[1],Math.atan2(e.nx,e.nz),b.c),L:e.L}};
+    const e5=edge(P,5),U=(u,v)=>[P[5][0]-e5.nz*u-e5.nx*v,P[5][1]+e5.nx*u-e5.nz*v],mix=(p,q,t)=>[p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t],p22=mix(P[3],P[2],.52);
+    const vol=(Q,h,f)=>house(C,4,{P:Q,h,m,col:tf,flat:1,corn:[.45,.14,hi],face:f}),hole=(k,a,y,w,h)=>{k.plate(a,y-.3,w+.7,h+.6,.12,hi,m);k.plate(a,y,w,h,.02,vo,null,.12)};
+    // высокий угловой объём: окна-витражи, тёмные ниши под крышей, пояс
+    vol([P[5],U(23,0),U(23,22),p22,P[3],P[4]],19,(k,L,e,i)=>{if(i===1||i===2)return;if(i!==3)k.plate(L/2,5.5,L+.3,.35,.35,hi);
+      if(i===5){k.win(L/2,6.4,3,7.8,'grid',{fr:.14,fc:dk,tint:gl});hole(k,L/2,15.4,L-2.2,2.3);k.win(L/2,3.4,1.1,1.4,'grid',{fr:.1,fc:dk,tint:gl});k.plate(L/2,14.2,1,.35,.05,vo)}
+      if(i===0){k.win(L-1.7,6.2,1.3,8,'grid',{fr:.12,fc:dk,tint:gl});hole(k,L-2.4,15.4,3.4,2.3);k.plate(1.2,0,2.4,15.6,.9,tf,m);for(const a of[7,10.5,14])k.plate(a,6.4,.45,11,.22,hi,m);k.win(5,1.2,1.4,2.2,'grid',{fr:.12,fc:dk,tint:gl})}
+      if(i===3)for(const a of[3,6])k.plate(a,1,.35,16,.2,dk)});
+    vol([P[2],p22,U(12,22),U(12,30.6)],14.4,(k,L,e,i)=>{if(i===0)for(const a of[2,4.6])k.plate(a,1,.4,11.6,.2,dk)});
+    // середина: фойе со стеклянной стеной входа и фонарями на крыше
+    vol([P[1],P[2],U(12,22),U(23,16),P[9],P[10],P[11],P[12],P[13]],9.6,(k,L,e,i)=>{if(i===0){k.wall(.3,L-.3,.3,9,.06,vo,'plain');const n=4,w=(L-1)/n;for(let t=0;t<n;t++){const a=.5+w*(t+.5);k.win(a,5.4,w-.1,3.4,'grid',{b:.08,fr:0,tint:gl,lit:.9});k.win(a,2.9,w-.1,2,'grid',{b:.08,fr:0,tint:gl,lit:.9});k.win(a,.35,w-.16,2.45,'door',{b:.08,fr:0,tint:0xa89a88,lit:0})}k.box(L/2,4.95,.4,L-.4,.4,.9,dk);k.box(L/2,0,1,L-.6,.3,2,0xa8a49c)}
+      else if(i>3&&i<8){const n=Math.max(1,Math.round(L/5)),w=L/n;for(let t=0;t<n;t++){const a=w*(t+.5);for(const y of[1.2,5.6])k.win(a,y,w*.5,2.3,'wide',{fr:.12,fc:dk});if(t)k.plate(w*t,0,.8,9.1,.3,hi,m)}}});
+    const sk=new K(C,...U(37,29),Math.atan2(-e5.nx,-e5.nz),b.c);for(const[a,z]of[[0,0],[-15,0],[0,9],[-15,9]]){sk.quad([a-6,9.6,z+2.2],[a+6,9.6,z+2.2],[a+6,11,z],[a-6,11,z],0x7f9db4);sk.quad([a+6,9.6,z-2.2],[a-6,9.6,z-2.2],[a-6,11,z],[a+6,11,z],0x9db4c4);for(const s of[-1,1])s>0?sk.tri([a+6,9.6,z+2.2],[a+6,9.6,z-2.2],[a+6,11,z],dk):sk.tri([a-6,9.6,z-2.2],[a-6,9.6,z+2.2],[a-6,11,z],dk);for(let u=-6;u<=6;u+=2)for(const s of[-1,1])sk.box(a+u,10.25,z+s*1.1,.12,.14,.12,dk)}
+    // крыло вдоль проспекта: пилоны, пояс, лента окон, плакаты
+    const bay=(k,L,st,f)=>{const n=Math.round(L/st),w=L/n;for(let t=0;t<=n;t++)k.plate(Math.min(L-.5,Math.max(.5,w*t)),0,1,5.5,.55,hi,m);k.plate(L/2,5.5,L,.35,.7,hi);for(let t=0;t<n;t++)f(w*(t+.5),w,t,n)},ba=[0xd8a13a,0x3f78b8,0xb8433a,0x4d9a62,0xd8a13a];
+    vol([U(23,0),U(62,0),U(62,9.3),P[8],P[9],U(23,17)],11.4,(k,L,e,i)=>{if(i===0)bay(k,L,5.6,(a,w,t,n)=>{k.win(a,1.1,w-1.9,1.7,'wide',{fr:.1,fc:dk});k.plate(a,3.4,w-1.7,1.5,.15,hi,m);k.win(a,6.1,w-1.1,.95,'wide',{fr:.08,fc:dk});if(t>2)k.plate(a,7.9,w-1.4,2.3,.16,ba[t%5]);else for(const s of[-.23,.23])k.win(a+s*w,8,1.1,1.9,'rect',{fr:.12,fc:dk})});else if(i>1&&i<4)for(const y of[1.4,6.2])k.win(L/2,y,L*.5,1.9,'wide',{fr:.12,fc:dk})});
+    vol([U(62,0),P[6],P[7],U(62,9.3)],8,(k,L,e,i)=>{if(i<3)bay(k,L,4.8,(a,w)=>{hole(k,a,6.1,w-1.5,1.1);k.win(a,1.1,w-1.9,2.6,'wide',{fr:.1,fc:dk})})});
+    // крыло с галереей
+    const Q=[P[15],P[0],P[1],P[13],P[14]],I=off(Q,-2.6),H=11.6,Y=4.9,q=(p,y)=>[p[0],y,p[1]];G('roof').poly(Q,H-.02,0xeef3f8);
+    for(let i=0;i<5;i++){const{k,L}=KE(Q,i),j=(i+1)%5,g=i===0||i===4;k.wall(0,L,g?Y:i===2?9:0,H,0,tf,m);k.plate(L/2,H-.45,L+.28,.45,.14,hi);if(i===2)continue;{const u=k.p(0,0,0),v=k.p(L,0,0);C.ao(...b.c,[u[0],u[2]],[v[0],v[2]],k.s,k.c)}
+      if(g){const{k:z,L:l}=KE(I,i),n=Math.round(L/(i?6.4:7)),w=L/n,c=Math.round(l/3);z.wall(0,l,0,Y,0,dk,m);for(let t=0;t<c;t++)z.win(l*(t+.5)/c,.5,l/c-.35,4,'grid',{b:.04,fr:0,tint:gl,lit:.8});
+        G('plain').quad(q(Q[i],Y),q(Q[j],Y),q(I[j],Y),q(I[i],Y),0x5a4a44);G('plain').quad(q(Q[j],.35),q(Q[i],.35),q(I[i],.35),q(I[j],.35),0xb4b0a8);k.wall(0,L,0,.35,0,0x8d8880,'plain');
+        for(let t=0;t<=n;t++)k.box(Math.min(L-.8,Math.max(.8,w*t)),0,-.75,1.6,Y+.02,1.5,hi,{m});
+        if(i===4){k.plate(L/2,Y,L,.4,.2,hi);for(let t=0;t<n;t++){const a=w*(t+.5);k.plate(a,9.4,w-1.2,1,.16,hi,m);if(t<4)k.plate(a,6,w-1.2,2.4,.16,hi,m);else{for(const s of[-.25,0,.25]){k.win(a+s*w,5.7,1.2,1.1,'rect',{fr:.08,fc:dk})}for(const s of[-.22,.22])k.win(a+s*w,7.4,1.7,1.5,'wide',{fr:.08,fc:dk})}}}}
+      if(i===1){k.win(L/2,.4,4,3.9,'grid',{fr:.16,fc:dk,tint:gl,lit:.9});k.plate(L/2,Y,L,.35,.16,hi)}
+      if(i===3)for(const s of[-.28,0,.28])for(const y of[1.2,5.4,8.2])k.win(L*(.5+s),y,1.8,1.7,'wide',{fr:.1,fc:dk})}
+    for(const[i,s]of[[4,1],[0,0]]){const{k,L}=KE(Q,i);k.box(s?L-1.5:1.4,0,-1.5,2.9,Y,2.9,tf,{m})}
+    // башня
+    const e3=edge(P,3),t=new K(C,(P[3][0]+P[4][0])/2-e3.nx*2.4,(P[3][1]+P[4][1])/2-e3.nz*2.4,Math.atan2(e3.nx,e3.nz),b.c),r=3.7,c=1.7,T=[[r,-r],[r,c-.1],[c,r],[-c,r],[-r,c-.1],[-r,-r]].map(([u,v])=>{const z=t.p(u,0,v);return[z[0],z[2]]}),y1=21,y2=25,y3=26.6;
+    for(let i=0;i<6;i++){const{k,L}=KE(T,i);k.wall(0,L,0,y1,0,tf,m);k.wall(0,L,y2,y3,0,tf,m);for(const y of[y1-.1,y2,y3-.4])k.plate(L/2,y,L+.2,.4,.16,hi);for(const a of[.4,L-.4])k.box(a,y1,-.45,.8,y2-y1,.9,tf,{m});const u=k.p(0,0,0),v=k.p(L,0,0);C.ao(...b.c,[u[0],u[2]],[v[0],v[2]],k.s,k.c);if(L<4)k.plate(L/2,0,L*.86,.9,.16,hi)}
+    G('roof').poly(T,y1+.02,0xb9c0c8);G('roof').poly(T,y3,0xeef3f8);for(let i=1;i<5;i++)G('plain').tri(q(T[0],y2),q(T[i],y2),q(T[i+1]||T[0],y2),0x4a3a34);
+    for(const i of[1,3]){const{k,L}=KE(T,i);k.win(L/2,6.4,.7,13,'grid',{fr:.12,fc:dk,tint:gl})}for(const[a,z,h]of[[-1.5,-1,3.4],[.6,.4,4.2],[1.8,-2,2.6]])t.box(a,y3,z,.09,h,.09,0x8a9096);
+    C.addCyl(t.x,t.z,4);
+    // название столбиком и афиши
+    const[cc,g]=cv(1024);g.clearRect(0,0,1024,1024);g.fillStyle='#f3dfae';g.textAlign='center';g.textBaseline='middle';g.font='bold 74px Arial';[...'ДВОРЕЦ ХИМИКОВ'].forEach((s,i)=>g.fillText(s,512,44+i*72));t.text(tex(cc),0,13.2,r+.12,13.4,13.4,null,null,2.4);
+    const a=KE(P,4);for(const[s,x,c]of[['НОВОГОДНЯЯ ЁЛКА',2.6,'#b8433a'],['ДИСКОТЕКА',5.9,'#3f78b8']]){a.k.plate(x,1.2,3,1.9,.12,c==='#b8433a'?0xb8433a:0x3f78b8);a.k.text(s,x,2.15,.15,2.9,.46,null,'#ffffff')}}},
   5289:{n:'Дворец металлургов',poi:1,f(C,b){const P=b.P,cn=0xb9b4a8,ye=0xc8923a,G=m=>C.geo(...b.c,m),I=off(P,-4.2),O=off(P,3),q=(p,y)=>[p[0],y,p[1]],n=P.length;
     const strip=(A,B,y,up,c,m='plain',y2=y)=>{for(let i=0;i<n;i++){const j=(i+1)%n;up?G(m).quad(q(A[j],y),q(A[i],y),q(B[i],y2),q(B[j],y2),c):G(m).quad(q(A[i],y),q(A[j],y),q(B[j],y2),q(B[i],y2),c)}};
     strip(P,I,3.7,0,0x8f8b82);strip(P,I,4.9,1,0x9c988f,'plain');strip(P,I,7.4,0,0x77736a);strip(off(P,3),I,.12,1,0xa9a59b,'plain2');
@@ -177,6 +215,6 @@ const FREE={'Водонапорная башня на Ленина':(C,free)=>{l
     const d=k.sub(0,0,PI/4).sub(0,4.5);d.box(0,0,.5,2.2,2.7,1.4,0x33373a);d.win(0,.2,1.2,2.2,'door',{b:1.2,tint:0x6a5a50,fr:.1,lit:0});k.box(0,19,0,.08,2.4,.08,0xd8dadc);k.box(.7,20.6,0,1.3,.7,.04,0x4a7fd0);C.addCyl(x,z,4.9);return[x,z]}};
 export const own=new Set(Object.keys(LM).map(Number));
 export function buildSights(C){kitMats(C);C.pendWalls=[];const d=C.d;d.sights={};
-  for(const i in LM){const o=LM[i],b=d.bld[i];try{o.f(C,b)}catch(e){console.error('здание',i,e)}if(o.n&&!o.poi&&!d.poi[o.n])d.sights[o.n]=b.c.map(Math.round)}
+  for(const i in LM){const o=LM[i],b=d.bld[i];try{C.lift(b.L,()=>o.f(C,b))}catch(e){console.error('здание',i,e)}if(o.n&&!o.poi&&!d.poi[o.n])d.sights[o.n]=b.c.map(Math.round)}
   const free=(x,z,r)=>{for(let R=0;R<60;R+=3)for(let a=0;a<6.28;a+=.5){const o={x:x+Math.cos(a)*R,z:z+Math.sin(a)*R,y:0},q=C.nearestRoad(o.x,o.z,60);if(!C.collide(o,r)&&(!q||q.d>q.e.w/2+r)&&C.terrain(o.x,o.z)===0)return[o.x,o.z]}return[x,z]};
   for(const n in FREE)d.sights[n]=FREE[n](C,free).map(Math.round);for(const w of C.pendWalls)C.addWall(...w)}

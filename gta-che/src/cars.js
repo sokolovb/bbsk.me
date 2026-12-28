@@ -1,3 +1,4 @@
+import {E} from './relief.js';
 import * as T from 'three';
 import {Geo,rnd,pick,clamp,lerp,angd,mul} from './geo.js';
 import {glow,sign} from './textures.js';
@@ -62,7 +63,7 @@ export class Car{
   physics(dt,C){const s=this.s;this.t+=dt;const sh=Math.sin(this.h),ch=Math.cos(this.h);let f=this.vx*sh+this.vz*ch,l=-this.vx*ch+this.vz*sh;const g=C.ground(this.x,this.z,this.y),air=this.y>g+.25,wet=g<-1.9&&this.y<-1.2;
     if(this.wreck)this.thr=this.str=0,this.brk=.5;
     if(!air&&!wet){const ice=C.onIce,slick=ice?.26:.66,tr=ice?.42:.8;if(this.thr>0){f+=s.acc*tr*this.thr*(1-clamp(f/s.vmax,0,1)**1.6)*(f<0?2:1)*dt}else if(this.thr<0){f+=f>.4?this.thr*(ice?4.2:6)*dt:s.acc*.6*this.thr*(1-clamp(-f/11,0,1))*dt}
-      if(this.brk){const b=this.brk*(ice?4:15)*dt;f=Math.abs(f)<b?0:f-Math.sign(f)*b}if(this.hb)f-=clamp(f,-1,1)*7*dt;f-=f*(.06+.0012*Math.abs(f))*dt;if(!this.thr)f-=clamp(f,-1,1)*1.1*dt;
+      if(this.brk){const b=this.brk*(ice?4:15)*dt;f=Math.abs(f)<b?0:f-Math.sign(f)*b}if(this.hb)f-=clamp(f,-1,1)*7*dt;f-=f*(.06+.0012*Math.abs(f))*dt;if(this.thr||Math.abs(f)>.4)f+=7.5*Math.sin(this.pit)*dt;if(!this.thr)f-=clamp(f,-1,1)*1.1*dt;
       const G=s.grip*(this.hb?.24:1)*slick;const dl=G*(1+Math.abs(l)*.18)*1.4*dt;l=Math.abs(l)<dl?0:l-Math.sign(l)*dl;
       const ms=lerp(.62,.075,clamp(Math.abs(f)/42,0,1)**.62);this.steer+=clamp(this.str*ms-this.steer,-dt*3.2,dt*3.2);let yaw=-f*Math.tan(this.steer)/(s.len*.625);const mx=s.grip*(ice?.75:1.25)/Math.max(Math.abs(f),3);yaw=clamp(yaw,-mx,mx)*(this.hb&&Math.abs(f)>5?1.75:1);this.yr=lerp(this.yr||0,yaw,Math.min(1,dt*9));this.skid=this.hb&&Math.abs(f)>6||Math.abs(l)>3.2;this.acc=(f-this.f)/dt}
     else if(wet){f*=1-dt*1.6;l*=1-dt*1.6;this.yr=0;this.sink=(this.sink||0)+dt;this.skid=false}else this.skid=false;
@@ -74,7 +75,7 @@ export class Car{
     const g2=C.ground(this.x,this.z,this.y);if(this.y>g2+.02&&this.vy<=0||this.vy>0){this.vy-=20*dt;this.y+=this.vy*dt;if(this.y<=g2){if(this.vy<-9)this.bump(-this.vy*.9);this.y=g2;this.vy=0}else if(this.y-g2<.35&&this.vy>-3&&!air){this.y=g2;this.vy=0}}else{this.y=g2;this.vy=0}
     if(wet){this.y=Math.max(g2,-1.5-(this.sink||0)*.55)}}
   bump(v){this.hurt(Math.max(0,v-3)**1.35*4.2);this.onBump&&this.onBump(this,v)}
-  pose(dt,C){const s=this.s,S=Math.sin(this.h),Cc=Math.cos(this.h),L=s.len*.32,a=C.ground(this.x+S*L,this.z+Cc*L,this.y+.5),b=C.ground(this.x-S*L,this.z-Cc*L,this.y+.5);let tp=-Math.atan2(clamp(a-b,-2,2),2*L);if(this.y>Math.max(a,b)+.4)tp=clamp(-this.vy*-.02,-.3,.3);this.pit+=(tp-this.pit)*Math.min(1,dt*9);this.root.position.set(this.x,this.y,this.z);this.root.rotation.set(this.pit,this.h,0);
+  pose(dt,C){const s=this.s,S=Math.sin(this.h),Cc=Math.cos(this.h),L=s.len*.32,a=C.ground(this.x+S*L,this.z+Cc*L,this.y+.5),b=C.ground(this.x-S*L,this.z-Cc*L,this.y+.5);const dk=C.onDeck,fx=this.x+S*L,fz=this.z+Cc*L,bx=this.x-S*L,bz=this.z-Cc*L,e0=E(this.x,this.z),w2=s.wid*.5,sr=dk?0:Math.atan2(E(this.x+Cc*w2,this.z-S*w2)-E(this.x-Cc*w2,this.z+S*w2),s.wid);this.sr=(this.sr||0)+(sr-(this.sr||0))*Math.min(1,dt*9);let tp=-Math.atan2(clamp(a+E(fx,fz)-b-E(bx,bz),-2,2),2*L);if(this.y>Math.max(a,b)+.4)tp=clamp(-this.vy*-.02,-.3,.3);this.pit+=(tp-this.pit)*Math.min(1,dt*9);this.root.position.set(this.x,this.y+e0,this.z);this.root.rotation.set(this.pit,this.h,this.sr);
     if(!this.wreck){const tr=clamp((this.yr||0)*this.f*.0062,-.09,.09);this.roll+=(tr-this.roll)*Math.min(1,dt*7);const ac=clamp((this.acc||0)*-.0035,-.05,.05);this.rx+=(ac-this.rx)*Math.min(1,dt*7);this.body.rotation.z=this.roll;this.body.rotation.x=this.rx}
     this.spin+=this.f/s.w*dt;this.wh.forEach((w,i)=>{w.rotation.y=i<2?-this.steer:0;w.rotation.x=this.spin});const on=lights.night>.25&&!this.wreck&&(this.driver||s.tram);this.bm.visible=on;
     if(this.sl)this.sl.forEach((m,i)=>{const f=this.siren&&!this.wreck&&((this.t*7|0)%2===i);m.material.color.setHex(f?(i?0x5a8aff:0xff4030):(i?0x14245a:0x5a1410))})}

@@ -1,3 +1,4 @@
+import {E} from './relief.js';
 import * as T from 'three';
 import {Game} from './game.js';
 import {Hud} from './hud.js';
@@ -23,7 +24,7 @@ addEventListener('mousemove',e=>{if(state==='play'&&!map&&(document.pointerLockE
 addEventListener('contextmenu',e=>e.preventDefault());addEventListener('wheel',e=>{if(state==='play'&&!map)G.cycle(e.deltaY>0?1:-1)},{passive:true});
 let last=performance.now(),oa=0;G.fps=60;
 function frame(t){requestAnimationFrame(frame);let dt=Math.min((t-last)/1000,.1);last=t;if(state==='load')return;G.fps+=(1/Math.max(dt,.001)-G.fps)*.05;
-  if(state==='play'&&!map){const n=dt>.034?Math.ceil(dt/.034):1;for(let i=0;i<n;i++)G.update(dt/n);hud.draw(G,dt)}else if(state==='menu'){oa+=dt*.06;const b=G.city.d.poi['Воскресенский собор'];G.world.time=16.1;G.world.update(0,{x:b[0],y:0,z:b[1]},1200);G.world.env(r,G.city);G.snow.update(dt,G.camera,.3,r.domElement.height);G.city.night.value=G.world.night;G.city.update(b[0],b[1],dt,1100);G.camera.position.set(b[0]+Math.sin(oa)*62,27,b[1]+Math.cos(oa)*62);G.camera.lookAt(b[0],10,b[1])}
+  if(state==='play'&&!map){const n=dt>.034?Math.ceil(dt/.034):1;for(let i=0;i<n;i++)G.update(dt/n);hud.draw(G,dt)}else if(state==='menu'){oa+=dt*.06;const b=G.city.d.poi['Воскресенский собор'];G.world.time=16.1;const by=E(...b);G.world.update(0,{x:b[0],y:by,z:b[1]},1200);G.world.env(r,G.city);G.snow.update(dt,G.camera,.3,r.domElement.height);G.city.night.value=G.world.night;G.city.update(b[0],b[1],dt,1100);G.camera.position.set(b[0]+Math.sin(oa)*62,by+27,b[1]+Math.cos(oa)*62);G.camera.lookAt(b[0],by+10,b[1])}
   r.render(G.scene,G.camera)}
 requestAnimationFrame(frame);let q0='mid';try{q0=localStorage.gpq||'mid'}catch{}
 G.load((p,s)=>{$('bar').style.width=p*100+'%';$('ls').textContent=s}).then(()=>{state='menu';document.body.className='menu';quality(Q[q0]?q0:'mid');if(location.hash==='#play')play()}).catch(e=>{console.error(e);$('ls').textContent=location.protocol==='file:'?'Откройте игру через локальный сервер, см. README':'Не удалось загрузить: '+e.message});

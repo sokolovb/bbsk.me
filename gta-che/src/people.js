@@ -1,3 +1,4 @@
+import {E as gnd} from './relief.js';
 import * as T from 'three';
 import {Geo,rnd,pick,clamp,lerp,angd} from './geo.js';
 // кости: имя, родитель, позиция в позе покоя (модель смотрит в +Z, левая сторона = +X)
@@ -34,5 +35,5 @@ export class Person{
       if(this.aim&&this.sit){this.r('armR',-1.5+this.pitch,this.aimYaw||0,0,24);this.r('foreR',0,0,0,24)}
       if(this.punch>0){this.punch-=dt;const q=clamp(1-this.punch/.34,0,1),e=Math.sin(q*3.14),A=this.weapon===1||this.swing%2?'R':'L',O=A==='R'?'L':'R';if(this.weapon===1){this.r('armR',-2.6+q*2.1,0,-.2,40);this.r('foreR',-.7+q*.6,0,0,40);this.r('spine',.1,-.6+q*1.1,0,30)}else{this.r('arm'+A,-1.5*e-.4,0,0,40);this.r('fore'+A,-1.7+e*1.65,0,0,40);this.r('arm'+O,-.8,0,0,30);this.r('fore'+O,-2,0,0,30);this.r('spine',.12,(A==='R'?1:-1)*e*.5,0,30)}}
       if(this.up){this.r('armL',-2.9,0,.25);this.r('armR',-2.9,0,-.25);this.r('foreL',-.25);this.r('foreR',-.25)}}
-    const f=this.fall*this.fall*(3-2*this.fall);this.b.hip.position.y=hipy-bob;m.position.set(this.x,this.y+f*.16,this.z);m.rotation.set(this.fallDir===-1?f*1.5:-f*1.5,this.h,0,'YXZ');if(this.swim)m.rotation.x=.9}
+    const f=this.fall*this.fall*(3-2*this.fall);this.b.hip.position.y=hipy-bob;m.position.set(this.x,this.y+gnd(this.x,this.z)+f*.16,this.z);m.rotation.set(this.fallDir===-1?f*1.5:-f*1.5,this.h,0,'YXZ');if(this.swim)m.rotation.x=.9}
 }

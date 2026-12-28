@@ -75,7 +75,7 @@ export class K{
   roof(P,y,o={}){const G=this.g('plain'),ov=o.over??.45,cl=o.col??0x6d6f72,O=off(P,ov);let mn=1e9;const c=[0,0];for(const p of P){c[0]+=p[0]/P.length;c[1]+=p[1]/P.length}for(let i=0;i<P.length;i++)mn=Math.min(mn,...[edge(P,i)].map(e=>{let m=0;for(const p of P)m=Math.max(m,-((p[0]-e.a[0])*e.nx+(p[1]-e.a[1])*e.nz));return m}));
     const d=insetMax(O,o.inset??mn/2+ov-.02),h=o.rise??Math.min(d*.42,4),I=off(O,-d),fa=o.fascia??.28;for(let i=0;i<P.length;i++){const j=(i+1)%P.length,q=(A,Y)=>[A[0],Y,A[1]];G.quad(q(O[j],y-fa),q(O[i],y-fa),q(O[i],y),q(O[j],y),cl);G.quad(q(O[j],y),q(O[i],y),q(I[i],y+h),q(I[j],y+h),cl);if(ov>.1)G.quad(q(O[i],y-fa),q(O[j],y-fa),q(P[j],y-fa),q(P[i],y-fa),0xd9d6cf)}
     this.g('roof').poly(I,y+h,0xeef3f8);return{h,d,c}}
-  text(s,a,y,b,w,h,bg,fg,em=1){const t=sign(s,bg,fg),m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshLambertMaterial({map:t,emissiveMap:t,emissive:0xffffff,emissiveIntensity:.25*em,transparent:!bg,alphaTest:bg?0:.35,side:T.DoubleSide})),q=this.p(a,y,b);m.position.set(...q);m.rotation.y=this.ry;this.C.chunk(q[0],q[2]).g.add(m)}
+  text(s,a,y,b,w,h,bg,fg,em=1){const t=typeof s==='string'?sign(s,bg,fg):s,m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshLambertMaterial({map:t,emissiveMap:t,emissive:0xffffff,emissiveIntensity:.25*em,transparent:!bg,alphaTest:bg?0:.35,side:T.DoubleSide})),q=this.p(a,y,b);m.position.set(q[0],y+this.C.Y(q[0],q[2]),q[2]);m.rotation.y=this.ry;this.C.chunk(q[0],q[2]).g.add(m)}
 }
 /** Грань здания bi, смотрящая в сторону dir */
 export function face(C,bi,dir){const b=C.d.bld[bi];let best=null;for(let i=0;i<b.P.length;i++){const e=edge(b.P,i),q=e.nx*dir[0]+e.nz*dir[1];if(q>.75&&(!best||e.L*q>best.s))best={s:e.L*q,e}}const e=best.e;return{k:new K(C,e.c[0],e.c[1],Math.atan2(e.nx,e.nz),b.c),L:e.L}}
@@ -85,7 +85,7 @@ export function streetFace(C,bi,min=10){const b=C.d.bld[bi];let best=null;for(le
 export function house(C,bi,o){const b=C.d.bld[bi],P=o.P||b.P,H=o.h,m=o.m||'stuc',n=P.length,R=new K(C,...b.c,0);
   for(let i=0;i<n;i++){const e=edge(P,i),L=e.L;if(L<.3)continue;const k=new K(C,e.c[0],e.c[1],Math.atan2(e.nx,e.nz),b.c);
     const cw=o.corner&&L>3?o.corner[0]:0;if(o.low){k.wall(0,L,0,o.low[0],0,o.low[1],o.low[2]||m);k.wall(0,L,o.low[0],H,0,o.col,m)}else k.wall(0,L,o.y0||0,H,0,o.col,m);
-    if(!o.y0)C.geo(...b.c,'ao').quad(k.p(0,.13,2),k.p(L,.13,2),k.p(L,.13,0),k.p(0,.13,0),0xffffff);
+    if(!o.y0){const u=k.p(0,0,0),v=k.p(L,0,0);C.ao(...b.c,[u[0],u[2]],[v[0],v[2]],k.s,k.c)}
     if(o.base)k.plate(L/2,0,L+.2,o.base[0],.1,o.base[1],o.base[2]);for(const[y,h,d,c]of o.bands||[])k.plate(L/2,y,L+d*2,h,d,c);if(o.corn)k.plate(L/2,H-o.corn[0],L+o.corn[1]*2,o.corn[0],o.corn[1],o.corn[2]);
     if(cw)for(const a of[cw/2,L-cw/2])k.plate(a,o.corner[3]||0,cw,H-(o.corner[3]||0),o.corner[2]||.12,o.corner[1]);
     if(o.dent&&L>2)for(let a=.5;a<L;a+=1)k.plate(a,H-(o.corn?.[0]||0)-.35,.42,.35,.22,o.dent);
@@ -95,7 +95,8 @@ export function house(C,bi,o){const b=C.d.bld[bi],P=o.P||b.P,H=o.h,m=o.m||'stuc'
   if(o.chim){const q=rng(bi);for(let i=0;i<o.chim;i++){const t=(i+.5)/o.chim,e=edge(P,o.chimEdge??longest(P)),x=e.a[0]+(e.c[0]-e.a[0])*t-e.nx*(3+q()),z=e.a[1]+(e.c[1]-e.a[1])*t-e.nz*(3+q());C.geo(...b.c,'plain').box(x,H,z,.8,2.6,.6,o.chimCol||0x9a4a38,Math.atan2(e.nx,e.nz))}}return R}
 export const longest=P=>{let j=0,l=0;for(let i=0;i<P.length;i++){const e=edge(P,i);if(e.L>l){l=e.L;j=i}}return j};
 /** Ограда по точкам: столбы, цоколь, решётка. Не ставится на дорогах и в стенах */
-export function fence(C,pts,o={}){const h=o.h||2,st=o.step||3.2;for(let i=0;i<pts.length-1;i++){const[a,b]=[pts[i],pts[i+1]],L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round(L/st)),dx=(b[0]-a[0])/n,dz=(b[1]-a[1])/n,l=L/n;for(let k=0;k<n;k++){const x=a[0]+dx*k,z=a[1]+dz*k,X=x+dx,Z=z+dz,mx=(x+X)/2,mz=(z+Z)/2,q=C.nearestRoad(mx,mz,40);let bad=q&&q.d<q.e.w/2+2.4;for(const[u,v]of[[x,z],[mx,mz],[X,Z]])if(C.terrain(u,v)<-.05||C.collide({x:u,z:v,y:0},.4))bad=true;if(bad)continue;
+export function fence(C,pts,o={}){return C.lift(null,()=>fence0(C,pts,o))}
+function fence0(C,pts,o){const h=o.h||2,st=o.step||3.2;for(let i=0;i<pts.length-1;i++){const[a,b]=[pts[i],pts[i+1]],L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.max(1,Math.round(L/st)),dx=(b[0]-a[0])/n,dz=(b[1]-a[1])/n,l=L/n;for(let k=0;k<n;k++){const x=a[0]+dx*k,z=a[1]+dz*k,X=x+dx,Z=z+dz,mx=(x+X)/2,mz=(z+Z)/2,q=C.nearestRoad(mx,mz,40);let bad=q&&q.d<q.e.w/2+2.4;for(const[u,v]of[[x,z],[mx,mz],[X,Z]])if(C.terrain(u,v)<-.05||C.collide({x:u,z:v,y:0},.4))bad=true;if(bad)continue;
     const G=C.geo(mx,mz,'plain'),ry=Math.atan2(-dz,dx);for(const[u,v]of[[x,z],[X,Z]]){G.box(u,0,v,o.pw||.55,h+.15,o.pw||.55,o.col||0xf2f0ea,ry);G.box(u,h+.15,v,(o.pw||.55)+.16,.14,(o.pw||.55)+.16,o.cap||0xe6e2d8,ry)}
     if(o.solid)G.box(mx,.1,mz,l,h*.86,.09,o.solid,ry);else{G.box(mx,0,mz,l,.4,.3,o.base||0xcfcac0,ry);G.box(mx,h-.25,mz,l,.07,.07,o.bar||0x23282c,ry);G.box(mx,.55,mz,l,.07,.07,o.bar||0x23282c,ry);for(let s=.3;s<l;s+=.45)G.box(x+dx*s/l,.4,z+dz*s/l,.05,h-.5,.05,o.bar||0x23282c,ry)}
     C.pendWalls.push([x,z,X,Z,h])}}}
