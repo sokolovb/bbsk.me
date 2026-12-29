@@ -6,6 +6,7 @@ import {own,gone,height} from './buildings.js';
 import {Trees} from './trees.js';
 import {Street,signAtlas} from './street.js';
 import {E,initRelief,bend,level} from './relief.js';
+import {buildTrains} from './trains.js';
 const ABS=()=>0;
 export const CH=240,WATER=-1.7;
 const COLD=new T.Color(0x8fc4ff),WARM=new T.Color(0xffffff);
@@ -23,7 +24,7 @@ export class City{
     await tick(.4,'Кладём асфальт');this.lift(ABS,()=>this.buildRoads());
     await tick(.6,'Возводим пятиэтажки');this.buildBuildings();
     await tick(.75,'Ставим собор и трубы');buildLandmarks(this);
-    await tick(.85,'Наряжаем ёлки');this.street.stops();this.street.drifts();this.street.newYear();this.flush();this.tr=new Trees(this);this.tr.build(this.renderer);this.buildLamps();this.street.finish();this.paintRoadsOnMap();
+    await tick(.85,'Наряжаем ёлки');this.street.stops();this.street.drifts();this.street.newYear();this.flush();this.tr=new Trees(this);this.tr.build(this.renderer);this.buildLamps();this.street.finish();buildTrains(this);this.paintRoadsOnMap();
     await tick(.97,'Прогреваем мотор')}
   chunk(x,z){return this.chunks[clamp((z-this.z0)/CH|0,0,this.nz-1)*this.nx+clamp((x-this.x0)/CH|0,0,this.nx-1)]}
   geo(x,z,m){const c=this.chunk(x,z),g=c.geos[m]||(c.geos[m]=new Geo),q=g.sg;if(!q.length||q[q.length-1].c!==this.cur)q.push({s:g.p.length,c:this.cur});return g}
