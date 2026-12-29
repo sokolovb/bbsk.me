@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {Geo,rng,col,mul,clamp,lerp} from './geo.js';
+import {Geo,rng,col,mul,clamp,lerp,angd} from './geo.js';
 import * as X from './textures.js';
 import {buildLandmarks} from './landmarks.js';
 import {own,gone,height} from './buildings.js';
@@ -146,10 +146,33 @@ export class City{
       pil+=L;if(br&&c<=4){const[l0,l1]=S[-1],[r0,r1]=S[1];G.quad([a[0]-nx,l0-1.1,a[1]-nz],[a[0]+nx,r0-1.1,a[1]+nz],[b[0]+nx,r1-1.1,b[1]+nz],[b[0]-nx,l1-1.1,b[1]-nz],0x7d7a74);if(a[2]>3&&pil>42){pil=0;const yt=a[2]+E(a[0],a[1]),bt=E(a[0],a[1])+this.terrain(a[0],a[1]);let under=false;for(const e of this.near(this.dcell,a[0],a[1],30)){if(this.vh(e.a)<a[2]-3&&this.edgeDist(e,a[0],a[1])[0]<e.w/2+2)under=true}if(under)pil=99;else G.box(a[0],bt-1,a[1],hw*1.3,yt-.1-bt,1.6,0x9a978f,Math.atan2(dx,dz))}}}}
   rails(){const dens=(p,max)=>{const o=[];for(let i=0;i<p.length;i+=2){const x=p[i]/10,z=p[i+1]/10;if(o.length){const l=o[o.length-1],L=Math.hypot(x-l[0],z-l[1]),n=Math.floor(L/max);for(let k=1;k<=n;k++)o.push([lerp(l[0],x,k/(n+1)),lerp(l[1],z,k/(n+1)),0])}o.push([x,z,0])}return o};
     const lift=P=>{for(const p of P){let b=99;const c=this.spec.get(Math.floor(p[0]/SC)*4096+Math.floor(p[1]/SC));if(c)for(const e of c){const dx=e.bx-e.ax,dz=e.bz-e.az,t=clamp(((p[0]-e.ax)*dx+(p[1]-e.az)*dz)/(dx*dx+dz*dz),0,1),d=Math.hypot(e.ax+dx*t-p[0],e.az+dz*t-p[1]);if(d<e.hw+9&&d<b&&e.hw>3){b=d;p[2]=Math.max(0,e.ya+(e.yb-e.ya)*t-E(p[0],p[1]));if(e.ha<=.05&&e.hb<=.05)p[2]=0}}}};
-    this.tramPaths=[];
+    this.tramPaths=[];this.rails=[];
     for(const r of this.d.rail){const P=dens(r,60);this.strip('serv',P,1.7,.02,0x7c746a);for(const s of[-.76,.76])this.strip('mark',P,.07,.13,0x8d8a88,.1,s)}
     for(const r of this.d.tram){const P=dens(r,14);lift(P);{const h=P.map(p=>p[2]),Y=P.map(p=>p[2]+E(p[0],p[1]));for(let k=0;k<2;k++)for(let i=1;i<P.length-1;i++)Y[i]=(Y[i-1]+Y[i]*2+Y[i+1])/4;P.forEach((p,i)=>{p[2]=Math.max(h[i-1]||0,h[i],h[i+1]||0)>.05?Math.max(0,Y[i]-E(p[0],p[1])):0})}this.strip('serv',P,1.6,.07,0x8c8983);for(const s of[-.76,.76])this.strip('mark',P,.06,.125,0xa8a6a4,.1,s);
-      for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1];if(Math.max(a[2],b[2])>.3)this.addEdge(a,b,a[2],b[2],3.6,1,-1)}this.elevTram(P);let L=0;for(let i=1;i<P.length;i++)L+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);if(L>900)this.tramPaths.push(P)}}
+      for(let i=0;i<P.length-1;i++){const a=P[i],b=P[i+1];if(Math.max(a[2],b[2])>.3)this.addEdge(a,b,a[2],b[2],3.6,1,-1)}this.elevTram(P);let L=0;for(let i=1;i<P.length;i++)L+=Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]);this.rails.push(P.map(p=>p.slice()));if(L>900)this.tramPaths.push(P)}
+    this.buildRailNet()}
+  /** Граф трамвайных путей: узлы на стыках, рёбра — куски полилиний */
+  buildRailNet(){const R=this.rails,JOIN=7.5,D=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+    const closest=(p,P)=>{let bd=1e9,bj=1,q=P[0];for(let j=1;j<P.length;j++){const a=P[j-1],b=P[j],dx=b[0]-a[0],dz=b[1]-a[1],t=clamp(((p[0]-a[0])*dx+(p[1]-a[1])*dz)/(dx*dx+dz*dz||1),0,1),u=[a[0]+dx*t,a[1]+dz*t],d=D(p,u);if(d<bd){bd=d;bj=j;q=u}}return{d:bd,j:bj,q}};
+    const insert=(P,q)=>{const c=closest(q,P);if(D(c.q,P[c.j-1])<1.1)return;if(D(c.q,P[c.j])<1.1)return;const a=P[c.j-1],b=P[c.j],t=D(a,c.q)/(D(a,b)||1);P.splice(c.j,0,[c.q[0],c.q[1],lerp(a[2]||0,b[2]||0,t)])};
+    const pieces=R.map(P=>P.map(p=>p.slice())),joins=[];
+    for(let i=0;i<pieces.length;i++)for(const p of[pieces[i][0],pieces[i][pieces[i].length-1]])for(let j=0;j<pieces.length;j++){if(i===j)continue;const c=closest(p,pieces[j]);if(c.d<JOIN)joins.push({j,q:c.q})}
+    for(const L of joins)insert(pieces[L.j],L.q);
+    const split=(p,line)=>{const P=pieces[line];if(D(p,P[0])<.25||D(p,P[P.length-1])<.25)return true;for(const L of joins)if(L.j===line&&D(p,L.q)<1.3)return true;for(let j=0;j<pieces.length;j++)if(j!==line&&(D(p,pieces[j][0])<JOIN||D(p,pieces[j][pieces[j].length-1])<JOIN))return true;return false};
+    const edges=[];pieces.forEach((P,line)=>{let s=0;for(let k=1;k<P.length;k++)if(k===P.length-1||split(P[k],line)){const pts=P.slice(s,k+1),cum=[0];for(let t=1;t<pts.length;t++)cum.push(cum[t-1]+D(pts[t-1],pts[t]));if(cum[cum.length-1]>.8)edges.push({line,pts,cum,len:cum[cum.length-1],a:pts[0],b:pts[pts.length-1]});s=k}});
+    const ep=[];edges.forEach((e,i)=>{ep.push({i,k:0,p:e.a});ep.push({i,k:1,p:e.b})});
+    const par=ep.map((_,i)=>i),find=x=>par[x]===x?x:par[x]=find(par[x]);for(let i=0;i<ep.length;i++)for(let j=i+1;j<ep.length;j++)if(D(ep[i].p,ep[j].p)<JOIN)par[find(j)]=find(i);
+    const grp=new Map;ep.forEach((e,i)=>{const r=find(i);if(!grp.has(r))grp.set(r,[]);grp.get(r).push(e)});
+    const nodes=[...grp.values()].map(G=>{const n={x:0,z:0,out:[]};for(const e of G){n.x+=e.p[0];n.z+=e.p[1]}n.x/=G.length;n.z/=G.length;for(const e of G){const ed=edges[e.i];if(e.k)ed.nb=n;else ed.na=n;n.out.push(e.i)}return n});
+    this.railNet={edges,nodes}}
+  railAt(e,s){const ed=this.railNet.edges[e],q=ed.cum;s=clamp(s,0,ed.len);let i=1;while(i<q.length-1&&q[i]<s)i++;const a=ed.pts[i-1],b=ed.pts[i],t=(s-q[i-1])/(q[i]-q[i-1]||1),m=this.mid(a,b,t);m[2]+=E(m[0],m[1]);return m}
+  railSnap(x,z,h){let best=null,bd=14;this.railNet.edges.forEach((ed,ei)=>{for(let i=1;i<ed.pts.length;i++){const a=ed.pts[i-1],b=ed.pts[i],dx=b[0]-a[0],dz=b[1]-a[1],t=clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1),0,1),d=Math.hypot(a[0]+dx*t-x,a[1]+dz*t-z);if(d<bd){bd=d;const s=ed.cum[i-1]+Math.hypot(dx,dz)*t,hd=Math.atan2(dx,dz);best={re:ei,s0:s,dr:Math.abs(angd(h,hd))<1.7?1:-1}}}});return best}
+  /** Сдвиг вдоль рельсов; на стрелке A/D выбирают ветку, иначе едем по ходу */
+  railStep(re,s0,dr,ds,sw){const N=this.railNet;let left=ds;for(let n=0;n<8&&Math.abs(left)>1e-4;n++){const e=N.edges[re],fwd=left>=0,td=fwd?dr:-dr;if(td>0){const room=e.len-s0;if(Math.abs(left)<=room){s0+=td*Math.abs(left);left=0;break}left-=(fwd?1:-1)*room;s0=e.len}else{const room=s0;if(Math.abs(left)<=room){s0+=td*Math.abs(left);left=0;break}left-=(fwd?1:-1)*room;s0=0}
+      const node=td>0?e.nb:e.na;if(node.out.length<2){left=0;break}const h=this.railHead(re,s0,td),opts=[];for(const oi of node.out){if(oi===re)continue;const o=N.edges[oi],fromA=o.na===node;opts.push({oi,fromA,a:angd(h,this.railHead(oi,fromA?0:o.len,fromA?1:-1))})}
+      if(!opts.length){left=0;break}let pick=opts[0];if(sw<0){for(const o of opts)if(o.a<pick.a)pick=o}else if(sw>0){for(const o of opts)if(o.a>pick.a)pick=o}else{for(const o of opts)if(Math.abs(o.a)<Math.abs(pick.a))pick=o}
+      re=pick.oi;const into=pick.fromA?1:-1;dr=fwd?into:-into;s0=into>0?0:N.edges[re].len}return{re,s0,dr}}
+  railHead(re,s0,dr){const ed=this.railNet.edges[re],a=this.railAt(re,clamp(s0+1.2*dr,0,ed.len)),b=this.railAt(re,clamp(s0-1.2*dr,0,ed.len));return Math.atan2(a[0]-b[0],a[1]-b[1])}
   elevTram(P){let run=[];const go=()=>{if(run.length>1){this.strip('serv',run,3.6,.0,0x8f8c86);this.elev(run,3.6,1,-1,9)}run=[]};for(const p of P)p[2]>.3?run.push(p):go();go()}
   // ---------- здания
   buildBuildings(){this.walls=new Map;this.cyls=new Map;const pal=[[0xc79a5b,0x8fa98c,0xa5714f,0x7fa3b5,0xd8c58f],[0xf0d08a,0xe8b98a,0xf2e0b0,0xdfa58a,0xbfd0b8,0xf1e9da,0xe9c9b0],[0xd9a58c,0xcf9a86,0xe2c8b0,0xf0ddd0],[0xf2f0ea,0xdfe6ea,0xf0e2cc,0xd8e0d4,0xe8d5cc],[0xf6e7d2,0xf0f0f0,0xe6cfb8],[0xa7b4ba,0x8fa1ad,0xc4b9a4,0x9c8f84,0xb06f52],[0xc6b8a8,0xb39d8b,0xd2cabd],[0xffffff,0xe7dccb,0xcfdbe2]];

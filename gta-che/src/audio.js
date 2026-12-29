@@ -15,7 +15,7 @@ export class Audio{
     this.rg=c.createGain();this.rg.gain.value=0;const de=c.createDelay(1),df=c.createGain();de.delayTime.value=.31;df.gain.value=.3;this.rg.connect(m);this.fx=c.createGain();this.fx.connect(this.rg);this.fx.connect(de);de.connect(df);df.connect(de);de.connect(this.rg);this.step=0;this.nt=0}
   set(p,v,k=.08){p.setTargetAtTime(v,this.c.currentTime,k)}
   mute(b){if(b&&window.speechSynthesis)speechSynthesis.cancel();if(this.c)this.set(this.m.gain,b?0:this.vol,.05)}
-  frame(G){if(!this.c)return;const car=G.player.car;if(car&&!car.wreck){const s=Math.abs(car.f)/car.s.vmax,gear=Math.min(4,s*5.2|0),r=clamp(s*5.2-gear,0,1),rp=.22+(gear?.25+r*.55:r*.8)+Math.max(car.thr,0)*.1,b=(car.s.mass>4000?34:car.type==='gt'?58:46)*(1+rp*2.1);for(const[o,k]of this.eo)this.set(o.frequency,b*k,.05);this.set(this.elp.frequency,260+rp*900+Math.max(car.thr,0)*700);this.set(this.eg.gain,.09+Math.max(car.thr,0)*.07);this.set(this.skid.g.gain,car.skid?.16:0,.04)}else{this.set(this.eg.gain,0,.06);this.set(this.skid.g.gain,0,.05)}
+  frame(G){if(!this.c)return;const car=G.player.car;if(car&&!car.wreck){const s=Math.abs(car.f)/car.s.vmax,gear=Math.min(4,s*5.2|0),r=clamp(s*5.2-gear,0,1),rp=.22+(gear?.25+r*.55:r*.8)+Math.max(car.thr,0)*.1,b=car.s.tram?70*(1+s*1.9):(car.s.mass>4000?34:car.type==='gt'?58:46)*(1+rp*2.1);for(const[o,k]of this.eo)this.set(o.frequency,b*k,.05);this.set(this.elp.frequency,260+rp*900+Math.max(car.thr,0)*700);this.set(this.eg.gain,.09+Math.max(car.thr,0)*.07);this.set(this.skid.g.gain,car.skid?.16:0,.04)}else{this.set(this.eg.gain,0,.06);this.set(this.skid.g.gain,0,.05)}
     let d=1e9;for(const c of G.cars)if(c.siren&&!c.wreck)d=Math.min(d,G.dist(c,G.pos));this.set(this.sg.gain,clamp(.085*(1-d/170),0,.085),.15);
     const st=STATIONS[this.st];const on=car&&st;this.set(this.rg.gain,on?.42:0,.12);if(on)this.music(st)}
   env(g,t,a,v,d){g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(.0008,t+a+d)}
@@ -40,6 +40,7 @@ export class Audio{
   crash(d,p){const v=this.v(d)*clamp(p/16,.15,1);if(!v)return;const t=this.c.currentTime;this.noise(t,700,.5,.8*v,.28,{type:'lowpass'});this.noise(t+.02,3400,3,.3*v,.34);this.tone(t,95,'triangle',.5*v,.18,{to:38})}
   boom(d){const v=this.v(d*.5);if(!v)return;const t=this.c.currentTime;this.noise(t,900,.4,1.3*v,1.5,{to:60,type:'lowpass'});this.tone(t,85,'sine',1*v,.9,{to:24})}
   honk(o,p){const v=this.v(Math.hypot(o.x-p.x,o.z-p.z)*1.4);if(!v)return;const t=this.c.currentTime;for(const f of[392,494])this.tone(t,f,'square',.05*v,.42,{lp:1800})}
+  bell(){if(!this.c)return;const t=this.c.currentTime;for(const q of[0,.17,.34])for(const[f,v]of[[1180,.13],[1905,.07],[3120,.035]])this.tone(t+q,f,'sine',v,.5)}
   pick(){if(!this.c)return;const t=this.c.currentTime;[523,784,1046].forEach((f,i)=>this.tone(t+i*.06,f,'triangle',.16,.16))}
   save(){if(!this.c)return;const t=this.c.currentTime;[392,523,659].forEach((f,i)=>this.tone(t+i*.07,f,'sine',.14,.2))}
   click(){if(this.c)this.noise(this.c.currentTime,2600,4,.25,.04)}
