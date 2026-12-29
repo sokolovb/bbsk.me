@@ -203,6 +203,29 @@ const LM={
   1651:{n:'Детский музей',f(C,b){const pk=0xecc0a8;house(C,1651,{h:6,col:pk,base:[.8,0xd8d2c6],bands:[[4.9,.3,.18,WH]],corn:[.4,.35,WH],dent:WH,step:3.6,corner:[1,WH,.4,0],floors:[{y:1.3,w:1.5,h:2.8,t:'panes',fr:.42,d:.16}],pil:[.7,.32,WH,0,6],roof:{rise:1.4,col:0x9aa0a4,over:.2,inset:4},
       face(k,L){if(L<9)return;const pin=a=>{k.box(a,6,0,1.1,1.5,1.1,WH);k.box(a,7.5,0,1.4,.25,1.4,WH);k.box(a,7.75,0,1.2,.8,1.2,WH,{tw:.1,td:1})};for(const a of[.5,L-.5])pin(a);if(L>9){const w=Math.min(7.4,L-3);k.plate(L/2,6,w,.5,.3,pk,'stuc');k.gable(L/2,6.5,w,2.3,-.25,.5,pk,'stuc');for(const s of[-1,1]){pin(L/2+s*w/2);for(let i=0;i<6;i++)k.box(L/2+s*(w/2)*(1-i/6)-s*.3,6.4+2.3*i/6-.1,.3,.45,.5,.3,WH)}k.box(L/2,8.6,0,1,.9,1,WH);k.disc(L/2,7,.42,.34,WH,14);k.disc(L/2,7,.26,.37,0x2a3036,14)}}});
     const{k,L}=face(C,1651,W);k.text('ДЕТСКИЙ МУЗЕЙ',L/2,4.6,.36,6.4,.8,null,'#6a3a2c',.8)}},
+  1773:{n:'Часовня Филиппа Ирапского',at:[545,-170],f(C,b){const pe=0xe9b98c,dk=0x3a3a3d,wh=0xf6f5f1,gr=0x5b5c5e,main=e=>e.L>35,side=e=>e.nz>.9&&e.L>15;
+    // двухэтажный дом вдоль проспекта: ближняя к часовне часть с прямыми окнами, дальняя с арочными
+    house(C,1773,{h:6.9,col:pe,base:[.8,gr],bands:[[3.45,.25,.14,wh]],corn:[.45,.24,wh],dent:wh,step:2.7,corner:[.6,wh,.14,.8],floors:[{y:1.2,w:1.15,h:1.7,t:'rect',fr:.16},{y:4.2,w:1.15,h:1.8,t:'rect',fr:.18,sq:1},{y:4.2,w:1.15,h:1.9,t:'arch',fr:.2,ar:1}],roof:{rise:1.2,inset:5,col:dk,over:.2,fascia:.2},
+      pass:(a,L,e,f)=>main(e)&&(a<9.9||(f.sq&&a>25)||(f.ar&&a<25)||(!f.sq&&!f.ar&&(Math.abs(a-20.2)<1.4||Math.abs(a-31)<1.4)))||side(e)&&(a>L-9.9||!!f.sq||!!f.ar)||!main(e)&&!side(e)&&!!f.ar,
+      face(k,L,e){if(!main(e))return;for(const a of[17.2,24.6,25.4])k.plate(a,.8,.45,5.7,.16,wh);door(k,20.2,1.5,2.5,0x4a4038,dk);door(k,31,1.5,2.5,0x4a4038,dk)}});
+    // часовня на углу: белый четверик 9 × 9 м, чуть выступает из стен дома
+    const k=face(C,1773,E).k.sub(4.2,-4.2),R=4.5,H=7.7,F=k.block(0,0,9,9,0,H,wh,'stuc'),rel=(q,a,y,h)=>{q.plate(a,y,.13,h,.07,WH);q.plate(a,y+h*.55,h*.62,.13,.07,WH)};
+    k.box(0,-1.4,0,9.2,1.45,9.2,gr);for(const[i,{k:q,L}]of F.entries()){q.plate(L/2,0,L+.2,.9,.1,gr);for(const a of[.4,L-.4])q.plate(a,.9,.8,H-.9,.14,wh);q.plate(L/2,6,L-1.6,.14,.12,wh);
+      // пояс арочек и карниз
+      for(let a=.3;a<L;a+=.42){q.plate(a,6.45,.2,.5,.24,wh);q.plate(a+.21,6.78,.3,.17,.16,0xe2e1dc)}q.plate(L/2,6.95,L+.5,.22,.3,wh);q.plate(L/2,7.17,L+.7,.2,.42,wh);q.plate(L/2,7.37,L+.9,.33,.54,wh);q.plate(L/2,7.7,L+.9,.06,.54,0xeef3f8);
+      // по три кокошника с кругами на каждой стороне
+      for(const a of[L/2-3,L/2,L/2+3]){q.ring(a,H,.02,1.42,-.45,.75,wh,16);q.sub(a,-.45,PI).ring(0,H,.02,1.42,0,.01,0xe6e5e0,16);q.ring(a,H,1.42,1.5,-.55,.95,dk,16);q.ring(a,H+.62,.42,.52,.3,.08,0xdedcd6,18,0,2*PI);q.ring(a,H+.62,.2,.27,.3,.08,0xdedcd6,14,0,2*PI);q.ring(a,H,1.1,1.2,.3,.07,0xe6e4de,16)}
+      if(i===0){for(const[a,y,h]of[[1.35,4.6,1],[2.05,5,.8],[L-1.35,4.6,1],[L-2.05,5,.8]])rel(q,a,y,h);
+        // портал: столбы-бочонки, глубокая арка с тёмной кровлей, чёрная дверь, золотой крест
+        const c=L/2;for(const s of[-1,1]){q.box(c+s*1.45,-1.2,.55,1.15,2.15,1.3,gr);q.rev(c+s*1.4,.95,.62,[[.42,0],[.42,.25],[.3,.3],[.36,.7],[.47,.95],[.36,1.2],[.3,1.55],[.46,1.62],[.46,1.9]],12,wh,{smooth:1});q.box(c+s*1.4,2.8,.55,1.2,.35,1.3,wh)}
+        q.ring(c,3.15,1.42,1.98,0,1.2,wh,18);q.ring(c,3.15,1.12,1.42,0,.75,0xeae9e4,18);q.ring(c,3.15,.86,1.12,0,.4,wh,18);q.ring(c,3.15,1.98,2.07,-.02,1.34,dk,18);q.gable(c,5.12,1.1,.34,0,1.3,wh,null,dk);
+        q.archPlate(c,.3,1.62,3.3,.12,0xe3e2dc);q.win(c,.35,1.3,2.95,'arch',{b:.12,fr:0,tint:0x2c2a2a,lit:0});q.plate(c,.35,1.3,2.05,.03,0x1d1c1c,null,.15);q.plate(c,.35,.05,2.05,.03,0x4a4640,null,.18);q.box(c,3.62,.2,.12,.6,.08,GD,{m:'gold'});q.box(c,3.85,.2,.44,.12,.08,GD,{m:'gold'});q.box(c,-1.2,1.2,2.6,1.36,1.6,0xa8a49c);q.box(c,.16,.9,2.1,.16,1,0xb4b0a8)}
+      if(i===3){q.archPlate(L*.42,1.75,1.25,3,.08,WH);q.win(L*.42,2,.75,2.5,'arch',{fr:.14,d:.12,lit:.9});for(const[a,y,h]of[[1.4,4.5,.9],[L*.42-1.3,4.8,.9],[L*.42+1.5,4.8,1],[L-1.5,4.4,1.1],[L-1.6,5.4,.5]])rel(q,a,y,h)}}
+    // восьмигранный шатёр, шейка с окошками, чёрная луковка с золотым крестом
+    k.roof(k.rect(0,0,9,9),H+.05,{inset:2.4,rise:1.1,col:0xdfe6ec,over:0});const rot=PI/8;k.rev(0,H+.5,0,[[3.95,0],[3.7,.35],[.82,5.6]],8,0x2e2a29,{rot,m:'dome'});for(let i=0;i<8;i++){const q=k.sub(0,0,i*PI/4);if(i%3===1)q.quad([-1.1,H+1,3.42],[.5,H+1,3.42],[.12,H+2.9,2.44],[-.35,H+2.7,2.55],0xeef3f8)}
+    const t=H+6;k.rev(0,t,0,[[.8,0],[.8,1.5]],8,wh,{rot,m:'stuc'});k.rev(0,t-.05,0,[[.98,0],[.98,.14],[.8,.2]],8,wh,{rot});k.rev(0,t+1.4,0,[[.8,0],[1.12,.14],[1.12,.26],[.7,.4]],8,dk,{rot});for(let i=0;i<8;i+=1)k.sub(0,0,i*PI/4).sub(0,.75).win(0,t+.45,.32,.62,'rect',{fr:.07,d:.04});
+    const y=k.onion(0,t+1.65,0,1.12,0x2a2b2f,'dome');k.rev(0,y-.1,0,[[.02,0],[.17,.14],[.17,.24],[.02,.38]],10,GD,{smooth:1,m:'gold'});k.cross(0,y+.2,0,1);
+    const Q=k.rect(0,0,9,9);Q.forEach((a,i)=>{const c=Q[(i+1)%4];C.pendWalls.push([a[0],a[1],c[0],c[1],H])});for(const s of[-1,1]){const u=k.p(s*2,0,4.5),v=k.p(s*2,0,5.8),w=k.p(s*.95,0,5.8);C.pendWalls.push([u[0],u[2],v[0],v[2],3.5],[v[0],v[2],w[0],w[2],3.5])}}},
   1650:{n:'Исторический музей',f(C,b){const pc=0xe2aa7c;house(C,1650,{h:5.6,col:pc,base:[.9,0xb09a88],corn:[.45,.55,WH],step:3,corner:[.7,WH,.14,.9],floors:[{y:1.6,w:1.2,h:2,t:'rect',fr:.24,hood:'flat'}],roof:{rise:2,inset:4.6,col:0x8f969a,over:.7}});const k=new K(C,b.c[0]-4,b.c[1]-1,at(W),b.c);
     k.rev(0,6.2,0,[[5,0],[5,3.6]],8,pc,{rot:PI/8,m:'stuc'});k.rev(0,9.6,0,[[5,0],[5.4,.1],[5.4,.5],[5,.52]],8,WH,{rot:PI/8});for(let i=0;i<8;i++){const q=k.sub(0,0,i*PI/4).sub(0,4.62);q.win(0,7.7,2,1.7,'arch',{fr:.2});for(const s of[-1,1])q.plate(s*1.75,6.4,.35,3.2,.1,WH)}k.dome(0,10.1,0,5.4,2.6,0x8f969a,'dome',24,.4);k.box(0,12.6,0,.1,1.8,.1,0xd8dadc);
     const f=face(C,1650,W);door(f.k,f.L*.5,1.6,2.8,0x5a4034,0x2e2b2a);f.k.text('ИСТОРИЧЕСКИЙ МУЗЕЙ',f.L*.5,4.5,.2,8,1,null,'#6a3a2c',.8)}},
@@ -215,6 +238,6 @@ const FREE={'Водонапорная башня на Ленина':(C,free)=>{l
     const d=k.sub(0,0,PI/4).sub(0,4.5);d.box(0,0,.5,2.2,2.7,1.4,0x33373a);d.win(0,.2,1.2,2.2,'door',{b:1.2,tint:0x6a5a50,fr:.1,lit:0});k.box(0,19,0,.08,2.4,.08,0xd8dadc);k.box(.7,20.6,0,1.3,.7,.04,0x4a7fd0);C.addCyl(x,z,4.9);return[x,z]}};
 export const own=new Set(Object.keys(LM).map(Number));
 export function buildSights(C){kitMats(C);C.pendWalls=[];const d=C.d;d.sights={};
-  for(const i in LM){const o=LM[i],b=d.bld[i];try{C.lift(b.L,()=>o.f(C,b))}catch(e){console.error('здание',i,e)}if(o.n&&!o.poi&&!d.poi[o.n])d.sights[o.n]=b.c.map(Math.round)}
+  for(const i in LM){const o=LM[i],b=d.bld[i];try{C.lift(b.L,()=>o.f(C,b))}catch(e){console.error('здание',i,e)}if(o.n&&!o.poi&&!d.poi[o.n])d.sights[o.n]=(o.at||b.c).map(Math.round)}
   const free=(x,z,r)=>{for(let R=0;R<60;R+=3)for(let a=0;a<6.28;a+=.5){const o={x:x+Math.cos(a)*R,z:z+Math.sin(a)*R,y:0},q=C.nearestRoad(o.x,o.z,60);if(!C.collide(o,r)&&(!q||q.d>q.e.w/2+r)&&C.terrain(o.x,o.z)===0)return[o.x,o.z]}return[x,z]};
   for(const n in FREE)d.sights[n]=FREE[n](C,free).map(Math.round);for(const w of C.pendWalls)C.addWall(...w)}
