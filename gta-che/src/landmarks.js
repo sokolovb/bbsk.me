@@ -3,6 +3,7 @@ import {Geo,lerp,mul} from './geo.js';
 import {E} from './relief.js';
 import {sign,glow} from './textures.js';
 import {own,buildSights} from './buildings.js';
+import {buildLadya} from './ladya.js';
 /** Ориентированный прямоугольник здания: центр, угол, длина, ширина */
 function obb(P){let bi=0,bl=0;P.forEach((a,i)=>{const b=P[(i+1)%P.length],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l>bl){bl=l;bi=i}});const a=P[bi],b=P[(bi+1)%P.length],ux=(b[0]-a[0])/bl,uz=(b[1]-a[1])/bl;let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;for(const p of P){const u=p[0]*ux+p[1]*uz,v=-p[0]*uz+p[1]*ux;u0=Math.min(u0,u);u1=Math.max(u1,u);v0=Math.min(v0,v);v1=Math.max(v1,v)}const u=(u0+u1)/2,v=(v0+v1)/2;return{x:u*ux-v*uz,z:u*uz+v*ux,ang:Math.atan2(ux,uz),L:u1-u0,W:v1-v0,ux,uz}}
 const onion=(r)=>[[r*.72,0],[r,r*.5],[r*.92,r*.95],[r*.5,r*1.5],[r*.14,r*2],[.02,r*2.5]];
@@ -27,6 +28,8 @@ export function buildLandmarks(C){const d=C.d,g=(x,z)=>C.geo(x,z,'plain'),poi=d.
   {const[x,z]=free(...poi['Парк Победы']),G=g(x,z),c=0x55643f;poi['Парк Победы']=[x|0,z|0];G.box(x,0,z,6,1.6,9,0x8f8a84,0,.9,.9);for(const s of[-1,1]){G.box(x+s*1.4,1.6,z,.7,.9,6.4,0x30332c,0,1,.86);for(let i=0;i<5;i++)G.box(x+s*1.78,1.75,z-2.4+i*1.2,.1,.6,.8,0x4a4f42)}G.box(x,2.2,z,2.7,.8,6,c,0,.86,.84);G.box(x,3,z-.3,2,.8,2.4,c,0,.75,.75);G.beam([x,3.4,z+.6],[x,3.9,z+5],.22,c);figure(G,x+9,0,z,0.01,c);G.box(x+11,0,z,1.4,17,1.4,0xb8b2a8,0,.35,.35);G.lathe(x+11,17,z,[[.01,0],[.7,.6],[.01,1.3]],5,0xe8c050);for(const[a,b,e,f]of[[x-3,z-4.5,x+3,z-4.5],[x+3,z-4.5,x+3,z+4.5],[x+3,z+4.5,x-3,z+4.5],[x-3,z+4.5,x-3,z-4.5]])C.addWall(a,b,e,f,5)}
   // стела на Соборной горке
   {const[x,z]=free(poi['Соборная горка'][0]+6,poi['Соборная горка'][1]+22),l=E(x,z);C.lift(()=>l,()=>{const G=g(x,z);G.box(x,-2,z,16,2.5,2,0x8d8a86);put('ЧЕРЕПОВЕЦ',x,1.9,z+.62,0,14,1.75,'#27333b','#ffb14a',1.5);G.box(x,.5,z,14.3,2.7,1.1,0x39464e)});C.addWall(x-7,z,x+7,z,3)}
+  // травяная ладья в середине кольца Архангельская — Краснодонцев
+  buildLadya(C);
   // мост: вантовый пилон Октябрьского моста
   {const w=C.ways.filter(w=>w[4]&&w[0]===0&&w[5].length>10&&C.vh(w[5][w[5].length>>1])>=11.9&&Math.abs(C.vx(w[5][w[5].length>>1])-poi['Октябрьский мост'][0])<200);if(w.length){const ends=w.map(q=>{let a=q[5][0],b=q[5][q[5].length-1];if(C.vz(a)>C.vz(b))[a,b]=[b,a];return[C.vx(a),C.vz(a),C.vx(b),C.vz(b)]}),A=[0,1].map(i=>ends.reduce((s,e)=>s+e[i],0)/w.length),B=[2,3].map(i=>ends.reduce((s,e)=>s+e[i],0)/w.length),L=Math.hypot(B[0]-A[0],B[1]-A[1]),ux=(B[0]-A[0])/L,uz=(B[1]-A[1])/L,nx=-uz,nz=ux,ang=Math.atan2(ux,uz),G=C.lift(ABS,()=>C.geo(A[0],A[1],'far'));
     const t=L*.36,at=(s,v,y)=>[A[0]+ux*s+nx*v,y,A[1]+uz*s+nz*v],dk=s=>{const p=at(s,0,0);let b=1e9,h=12;for(const q of w)for(const v of q[5]){const d=Math.hypot(C.vx(v)-p[0],C.vz(v)-p[2]);if(d<b){b=d;h=C.vh(v)+E(C.vx(v),C.vz(v))}}return h},H=dk(t),top=H+62;let hw=0;for(const q of w)hw=Math.max(hw,q.w/2+Math.hypot(ends[0][0]-A[0],ends[0][1]-A[1]));hw+=3;
