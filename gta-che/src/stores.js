@@ -21,6 +21,18 @@ function free(G,x,z,r=.7){
   const n=C.nearestRoad(x,z,22);if(n&&n.d<n.e.w/2+.55)return false;
   return true;
 }
+/** Размер отдельно стоящего киоска: ширина, глубина */
+const KW=5.2,KD=2.8;
+/** Киоск позади точки (mx,mz): не задевает стены, деревья, дороги и тротуары */
+function kioskFits(G,mx,mz,nx,nz){
+  const C=G.city,E=[...C.near(C.dcell,mx,mz,24),...C.near(C.pcell,mx,mz,24)];
+  for(const u of[-2.1,-.7,.7,2.1])for(const v of[-.2,-1.05,-1.9]){
+    const x=mx+nz*u+nx*v,z=mz-nx*u+nz*v;
+    if(C.terrain(x,z)<0||G.inside(x,z)||C.collide({x,z,y:0},.95))return false;
+    for(const e of E)if(C.edgeDist(e,x,z)[0]<e.w/2+.8)return false;
+  }
+  return true;
+}
 function pickSpot(G,seed,taken){
   const C=G.city;let best=null,bd=1e9;
   for(const b of C.d.bld){
@@ -42,10 +54,12 @@ function pickSpot(G,seed,taken){
   if(best)return best;
   for(let r=8;r<160;r+=6)for(let a=0;a<6.28;a+=.4){
     const x=seed.x+Math.sin(a)*r,z=seed.z+Math.cos(a)*r;if(!free(G,x,z,.8))continue;
-    const nr=C.nearestRoad(x,z,28);if(!nr||nr.e.c>2||nr.d<nr.e.w/2+.6||nr.d>nr.e.w/2+8)continue;
+    const nr=C.nearestRoad(x,z,28);if(!nr||nr.e.c>2||nr.d<nr.e.w/2+.6||nr.d>nr.e.w/2+11)continue;
     if(taken.some(s=>Math.hypot(s.x-x,s.z-z)<90))continue;
-    const h=Math.atan2(C.vx(nr.e.b)-C.vx(nr.e.a),C.vz(nr.e.b)-C.vz(nr.e.a));
-    return{x,z,nx:Math.sin(h+Math.PI/2),nz:Math.cos(h+Math.PI/2),mx:x,mz:z,ry:h+Math.PI/2,d:seed.d};
+    // рядом нет подходящей стены: ставим киоск лицом к дороге, точка сохранения перед ним
+    const ax=C.vx(nr.e.a),az=C.vz(nr.e.a),nx=(ax+(C.vx(nr.e.b)-ax)*nr.t-x)/nr.d,nz=(az+(C.vz(nr.e.b)-az)*nr.t-z)/nr.d,mx=x-nx*2.3,mz=z-nz*2.3;
+    if(!kioskFits(G,mx,mz,nx,nz))continue;
+    return{x,z,nx,nz,mx,mz,ry:Math.atan2(nx,nz),d:seed.d,kiosk:true};
   }
   return null;
 }
@@ -59,7 +73,8 @@ export function buildStores(G){
   STORE_SEEDS.forEach((seed,i)=>{
     const s=pickSpot(G,seed,list);if(!s){console.warn('нет места для магазина',seed);return}
     const g=new T.Group,gy=E(s.x,s.z),face=s.ry;
-    const body=new T.Mesh(new T.BoxGeometry(5.2,3.05,.28),bodyM);body.position.set(s.mx+s.nx*.22,1.52,s.mz+s.nz*.22);body.rotation.y=face;body.castShadow=true;
+    const D=s.kiosk?KD:.28,low=s.kiosk?.4:0,bo=.36-D/2;
+    const body=new T.Mesh(new T.BoxGeometry(KW,3.05+low,D),bodyM);body.position.set(s.mx+s.nx*bo,1.52-low/2,s.mz+s.nz*bo);body.rotation.y=face;body.castShadow=true;
     const glass=new T.Mesh(new T.BoxGeometry(2.15,1.55,.06),glassM);glass.position.set(s.mx+s.nx*.4,1.32,s.mz+s.nz*.4);glass.rotation.y=face;
     const door=new T.Mesh(new T.BoxGeometry(.95,2.05,.08),trimM);door.position.set(s.mx+s.nx*.42+Math.cos(face)*1.65,1.08,s.mz+s.nz*.42-Math.sin(face)*1.65);door.rotation.y=face;
     const fascia=new T.Mesh(new T.PlaneGeometry(4.8,.62),signM);fascia.position.set(s.mx+s.nx*.4,2.92,s.mz+s.nz*.4);fascia.rotation.y=face;
@@ -67,6 +82,11 @@ export function buildStores(G){
     const awn=new T.Mesh(new T.BoxGeometry(5.1,.07,.9),trimM);awn.position.set(s.mx+s.nx*.7,2.55,s.mz+s.nz*.7);awn.rotation.y=face;
     const mark=new T.Sprite(glowM.clone());mark.scale.setScalar(2.4);mark.position.set(s.x,1.15,s.z);
     const ring=new T.Mesh(new T.RingGeometry(.55,.82,22),ringM);ring.rotation.x=-Math.PI/2;ring.position.set(s.x,.08,s.z);
+    if(s.kiosk){
+      const roof=new T.Mesh(new T.BoxGeometry(KW+.2,.16,KD),trimM);roof.position.set(body.position.x-s.nx*.1,3.12,body.position.z-s.nz*.1);roof.rotation.y=face;g.add(roof);
+      const at=(u,v)=>[s.mx+s.nz*u+s.nx*v,s.mz-s.nx*u+s.nz*v],q=[at(-KW/2,.36),at(KW/2,.36),at(KW/2,.36-KD),at(-KW/2,.36-KD)];
+      q.forEach((a,k)=>C.addWall(...a,...q[(k+1)%4],3.2));
+    }
     g.add(body,glass,door,fascia,plate,awn,mark,ring);g.position.y=gy;G.scene.add(g);
     list.push({i,x:s.x,z:s.z,d:s.d,g,mark,ring,nx:s.nx,nz:s.nz});
   });
