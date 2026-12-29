@@ -2,10 +2,19 @@
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Горячий прокат: Череповец</title>
 <meta name="description" content="Браузерная 3D-игра про Череповец двухтысячных: настоящие улицы и дома, зима, машины и радио.">
 <link rel="canonical" href="https://bbsk.me/gta-che/">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23151b1f'/%3E%3Cpath d='M4 24 L16 8 L28 24 Z' fill='%23ff8a2c'/%3E%3C/svg%3E">
 <!-- Яндекс Метрика: считает только на bbsk.me. Запись экрана и карта кликов выключены, чтобы не тормозить игру -->
 <script>
 if(location.hostname==='bbsk.me'){(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};m[i].l=1*new Date();k=e.createElement(t),a=e.getElementsByTagName(t)[0],k.async=1,k.src=r,a.parentNode.insertBefore(k,a)})(window,document,'script','https://mc.yandex.ru/metrika/tag.js?id=115140206','ym');
 ym(115140206,'init',{webvisor:false,clickmap:false,referrer:document.referrer,url:location.href,accurateTrackBounce:true,trackLinks:true})}
+</script>
+<script>
+(function(){
+  const ua=navigator.userAgent||'';
+  const mobileUA=/Android|iPhone|iPad|iPod|Mobile|webOS|BlackBerry|IEMobile|Opera Mini/i.test(ua)||(/Macintosh/i.test(ua)&&navigator.maxTouchPoints>1);
+  const coarse=matchMedia('(pointer:coarse)').matches, noHover=matchMedia('(hover:none)').matches;
+  window.__gpMobile=!!(mobileUA||(coarse&&noHover&&navigator.maxTouchPoints>0));
+})();
 </script>
 <script type="importmap">{"imports":{"three":"./lib/three.module.js"}}</script>
 <style>
@@ -31,9 +40,40 @@ ym(115140206,'init',{webvisor:false,clickmap:false,referrer:document.referrer,ur
 #ui{position:fixed;inset:0;display:none;overflow:auto;background:linear-gradient(90deg,#10161af2 0,#10161ad0 38%,#10161a00 75%)}.menu #ui,.pause #ui,.load #ui{display:block}.load #ui{background:#10161a}
 #ui main{padding:min(9vh,80px) 6vw 28px;max-width:620px}h1{font-size:clamp(54px,8vw,104px);line-height:.86;margin:0;font-weight:700;letter-spacing:-.02em;color:var(--hot);text-transform:uppercase}h1 span{display:block;color:var(--ink);font-size:.36em;letter-spacing:.02em;margin-top:14px}
 #ui p{font-size:19px;line-height:1.4;max-width:46ch}.load .r,.menu .l,.pause .l{display:none}#ls{font-size:20px}.track{height:8px;background:#2a343a;max-width:420px}#bar{height:100%;width:0;background:var(--hot);transition:width .3s}
-button{font:inherit;cursor:pointer;border:0;color:inherit}button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}#go{background:var(--hot);color:#1a1009;font-size:28px;font-weight:700;padding:12px 38px;border-radius:3px}#go:hover{background:#ffa050}
+button{font:inherit;cursor:pointer;border:0;color:inherit}button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}#go{margin-top:28px;background:var(--hot);color:#1a1009;font-size:28px;font-weight:700;padding:12px 38px;border-radius:3px}#go:hover{background:#ffa050}
+#nw{display:none;margin-left:10px;background:#2a343a;color:var(--ink);font-size:22px;font-weight:700;padding:12px 22px;border-radius:3px}#nw:hover{background:#3a474f}.menu #nw.on{display:inline-block}
+#saveNote{display:none;margin:10px 0 0;color:#ffc27a;font-size:17px}.menu #saveNote.on{display:block}
 .set{display:flex;flex-wrap:wrap;gap:8px 22px;align-items:center;margin:22px 0;font-size:18px}.seg{display:inline-flex}.seg button{background:#2a343a;padding:7px 14px;font-size:17px}.seg button[aria-pressed=true]{background:var(--ink);color:#151b1f}input{accent-color:var(--hot);width:110px;vertical-align:middle}
 dl{display:grid;grid-template-columns:max-content 1fr;gap:5px 16px;font-size:18px;margin:0}dt{color:#ffc27a}dd{margin:0}footer{font-size:14px;opacity:.75;margin-top:22px}footer a{color:inherit}
+#mob{display:none}body.mobile{overflow:auto;background:#0c1218}body.mobile #c,body.mobile #hud,body.mobile #ui,body.mobile #map{display:none!important}body.mobile #mob{display:flex}
+#mob{position:fixed;inset:0;flex-direction:column;justify-content:center;padding:max(22px,env(safe-area-inset-top)) 22px max(88px,env(safe-area-inset-bottom));background:
+  radial-gradient(120% 70% at 70% -10%,#3a4d68 0%,transparent 55%),
+  linear-gradient(#1a2838 0%,#121a22 42%,#0c1218 100%);color:var(--ink);overflow:auto}
+#mob .glow{position:absolute;left:50%;top:18%;width:min(420px,90vw);height:180px;transform:translateX(-50%);background:radial-gradient(closest-side,#ff8a2c33,transparent 72%);pointer-events:none}
+#mob .flake{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(#fff8 1px,transparent 1.4px),radial-gradient(#cfe3f066 1px,transparent 1.3px);background-size:46px 46px,73px 73px;background-position:0 0,18px 22px;opacity:.35}
+#mob svg.skyline{position:absolute;left:0;right:0;bottom:0;width:100%;height:42%;pointer-events:none;opacity:.95}
+#mob .copy{position:relative;z-index:1;max-width:440px}
+#mob .kicker{margin:0 0 10px;letter-spacing:.16em;text-transform:uppercase;font-size:13px;color:#ffc27a}
+#mob h1{font-size:clamp(40px,11vw,64px);line-height:.88;margin:0 0 14px}
+#mob h1 span{display:block;color:var(--ink);font-size:.38em;letter-spacing:.04em;margin-top:10px;text-transform:none;font-weight:600}
+#mob p{margin:0 0 14px;font-size:17px;line-height:1.4;max-width:38ch;color:#e7e1d6}
+#mob ul{margin:0 0 18px;padding:0;list-style:none;display:grid;gap:7px;font-size:16px;color:#f3efe6}
+#mob li{padding-left:14px;border-left:2px solid #ff8a2c99}
+#mob .copyb{display:block;width:100%;max-width:340px;background:var(--hot);color:#1a1009;font-size:22px;font-weight:700;padding:13px 18px;border-radius:3px}
+#mob .copyb:hover{background:#ffa050}#mob .ok{min-height:1.3em;margin:10px 0 0;color:#9ad7ff;font-size:16px}
+#mob .back{display:inline-block;margin-top:16px;color:#c9d3d8;font-size:15px;text-decoration:none;border-bottom:1px solid #c9d3d855}
+@media (orientation:landscape) and (max-height:500px){
+  #mob{flex-direction:row;align-items:center;justify-content:flex-start;gap:22px;padding:12px 22px 12px 28px}
+  #mob svg.skyline{height:46%;opacity:.88}
+  #mob .copy{max-width:min(560px,62vw)}
+  #mob .kicker{margin-bottom:6px;font-size:12px}
+  #mob h1{font-size:clamp(28px,8.4vh,42px);margin-bottom:8px}
+  #mob h1 span{margin-top:6px}
+  #mob p{margin-bottom:8px;font-size:14px}
+  #mob ul{margin-bottom:10px;font-size:14px;gap:4px}
+  #mob .copyb{font-size:20px;padding:10px 16px}
+  #mob .back{margin-top:10px}
+}
 </style></head><body class="load"><canvas id="c"></canvas>
 <div id="hud"><canvas id="radar" width="420" height="420"></canvas><div id="bars"><div><i id="arm"></i></div><div><i id="hp"></i></div><div><i id="st"></i></div></div>
 <div id="tr"><div id="money"></div><div id="clock"></div><div id="stars"></div><div id="wp"><div id="wname"></div><div id="ammo"></div></div></div>
@@ -41,10 +81,50 @@ dl{display:grid;grid-template-columns:max-content 1fr;gap:5px 16px;font-size:18p
 <div id="street" class="pop"></div><div id="carname" class="pop"></div><div id="toast" class="pop"></div><div id="radio" class="pop"></div><div id="place" class="pop"></div><div id="hint"><kbd>F</kbd> сесть в машину</div>
 <div id="hurt"></div><div id="alert" class="pop"></div><div id="big" class="pop"></div><div id="fade"></div></div>
 <div id="map"><canvas id="mapc"></canvas><div><kbd>M</kbd> закрыть карту</div></div>
-<div id="ui"><main><h1>Горячий прокат<span>Череповец, двухтысячные</span></h1>
+<div id="ui"><main><h1>Горячий прокат<span>Череповец</span></h1>
 <div class="l"><p id="ls">Загрузка</p><div class="track"><div id="bar"></div></div></div>
-<div class="r"><p>Джим вырос здесь: школа, двор, гаражи, коробка с хоккеем и горка до темноты. Родители друзей на комбинате, над крышами зарево плавки. До Нового года пара дней, вся компания наконец в сборе, и заснеженный город ваш.</p><button id="go">Играть</button>
+<div class="r"><button id="go">Играть</button><button id="nw" type="button">Новая игра</button><p id="saveNote">Есть сохранение у «Северного Градуса».</p>
 <div class="set"><span>Графика <span class="seg"><button data-q="low">Низкая</button><button data-q="mid">Средняя</button><button data-q="high">Высокая</button></span></span><label>Мышь <input id="sens" type="range" min=".4" max="2.2" step=".1" value="1"></label><label>Звук <input id="vol" type="range" min="0" max="1" step=".05" value=".8"></label></div>
-<dl><dt>WASD, мышь</dt><dd>движение и обзор</dd><dt>Shift, пробел</dt><dd>бег, прыжок, в машине ручник</dd><dt>F</dt><dd>сесть, угнать, выйти</dd><dt>ЛКМ, ПКМ</dt><dd>удар или выстрел, прицел</dd><dt>1–4, колесо</dt><dd>оружие</dd><dt>R</dt><dd>перезарядка, в машине радио</dd><dt>H, G</dt><dd>гудок, сирена патрульной</dd><dt>V, C, M</dt><dd>камера, взгляд назад, карта</dd><dt>P</dt><dd>пауза</dd></dl>
+<dl><dt>WASD, мышь</dt><dd>движение и обзор</dd><dt>Shift, пробел</dt><dd>бег, прыжок, в машине ручник</dd><dt>F</dt><dd>сесть, угнать, выйти</dd><dt>E</dt><dd>сохраниться у «Северного Градуса»</dd><dt>ЛКМ, ПКМ</dt><dd>удар или выстрел, прицел</dd><dt>1–4, колесо</dt><dd>оружие</dd><dt>R</dt><dd>перезарядка, в машине радио</dd><dt>H, G</dt><dd>гудок, сирена патрульной</dd><dt>V, C, M</dt><dd>камера, взгляд назад, карта</dd><dt>P</dt><dd>пауза</dd></dl>
 <footer>© 2026 <a href="https://bbsk.me/" target="_blank" rel="noopener">bbsk.me</a><br>Карта: © участники <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>, ODbL. Рельеф: SRTM, <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noopener">Terrain Tiles</a>. Персонажи, машины и события вымышлены.</footer></div></main></div>
-<script type="module" src="src/main.js"></script></body></html>
+<div id="mob" hidden>
+  <div class="glow"></div><div class="flake"></div>
+  <svg class="skyline" viewBox="0 0 844 220" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+    <path fill="#17222c" d="M0 220 V138 H36 V118 H58 V138 H92 V96 H108 V78 H118 V96 H146 V128 H188 V108 H214 V86 H226 V70 H238 V86 H252 V128 H300 V112 H338 V92 H360 V112 H402 V148 H448 V100 H470 V84 H486 V100 H530 V132 H574 V118 H612 V150 H660 V124 H702 V142 H748 V110 H772 V128 H844 V220 Z"/>
+    <path fill="#ff8a2c" opacity=".7" d="M214 86 h12 v-16 h-12 z M470 84 h16 v-18 h-16 z"/>
+    <circle cx="690" cy="46" r="11" fill="#f0c9a0" opacity=".85"/>
+  </svg>
+  <div class="copy">
+    <p class="kicker">зима · Череповец · двухтысячные</p>
+    <h1>Горячий прокат<span>Откройте на компьютере</span></h1>
+    <p>Сейчас игра запускается на компьютере: нужен большой экран, мышь и клавиатура. На мониторе вас ждёт настоящий зимний город — не картинка, а улицы, по которым можно уехать.</p>
+    <ul>
+      <li>Карта Череповца с рельефом, дворами и знакомыми местами</li>
+      <li>Машины, радио и открытый город без коридоров</li>
+      <li>Вечер, снег и зарево плавки над крышами</li>
+    </ul>
+    <button class="copyb" id="copyLink" type="button">Скопировать ссылку</button>
+    <p class="ok" id="copyOk" aria-live="polite"></p>
+    <a class="back" href="https://bbsk.me/">bbsk.me</a>
+  </div>
+</div>
+<script>
+if(window.__gpMobile){
+  document.body.className='mobile';
+  const mob=document.getElementById('mob');mob.hidden=false;
+  const url=location.hostname==='bbsk.me'?'https://bbsk.me/gta-che/':(location.origin+location.pathname.replace(/index\.html$/,''));
+  const btn=document.getElementById('copyLink'),ok=document.getElementById('copyOk');
+  const done=()=>{btn.textContent='Ссылка скопирована';ok.textContent='Можно открыть её на компьютере.';};
+  btn.onclick=async()=>{
+    try{await navigator.clipboard.writeText(url);done()}
+    catch{
+      const t=document.createElement('textarea');t.value=url;t.setAttribute('readonly','');t.style.position='fixed';t.style.left='-9999px';document.body.appendChild(t);t.select();
+      try{document.execCommand('copy');done()}catch{ok.textContent=url}
+      t.remove();
+    }
+  };
+}else{
+  const s=document.createElement('script');s.type='module';s.src='src/main.js';document.body.appendChild(s);
+}
+</script>
+</body></html>

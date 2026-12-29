@@ -41,6 +41,7 @@ export class Audio{
   boom(d){const v=this.v(d*.5);if(!v)return;const t=this.c.currentTime;this.noise(t,900,.4,1.3*v,1.5,{to:60,type:'lowpass'});this.tone(t,85,'sine',1*v,.9,{to:24})}
   honk(o,p){const v=this.v(Math.hypot(o.x-p.x,o.z-p.z)*1.4);if(!v)return;const t=this.c.currentTime;for(const f of[392,494])this.tone(t,f,'square',.05*v,.42,{lp:1800})}
   pick(){if(!this.c)return;const t=this.c.currentTime;[523,784,1046].forEach((f,i)=>this.tone(t+i*.06,f,'triangle',.16,.16))}
+  save(){if(!this.c)return;const t=this.c.currentTime;[392,523,659].forEach((f,i)=>this.tone(t+i*.07,f,'sine',.14,.2))}
   click(){if(this.c)this.noise(this.c.currentTime,2600,4,.25,.04)}
   foot(run){if(this.c)this.noise(this.c.currentTime,run?520:380,1,.07,.05,{type:'lowpass'})}
   door(){if(!this.c)return;const t=this.c.currentTime;this.noise(t,500,1,.4,.08,{type:'lowpass'});this.tone(t,110,'sine',.3,.08,{to:60})}
