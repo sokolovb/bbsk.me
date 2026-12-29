@@ -53,25 +53,17 @@ dl{display:grid;grid-template-columns:max-content 1fr;gap:5px 16px;font-size:18p
 #mob .flake{position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(#fff8 1px,transparent 1.4px),radial-gradient(#cfe3f066 1px,transparent 1.3px);background-size:46px 46px,73px 73px;background-position:0 0,18px 22px;opacity:.35}
 #mob svg.skyline{position:absolute;left:0;right:0;bottom:0;width:100%;height:42%;pointer-events:none;opacity:.95}
 #mob .copy{position:relative;z-index:1;max-width:440px}
-#mob .kicker{margin:0 0 10px;letter-spacing:.16em;text-transform:uppercase;font-size:13px;color:#ffc27a}
 #mob h1{font-size:clamp(40px,11vw,64px);line-height:.88;margin:0 0 14px}
 #mob h1 span{display:block;color:var(--ink);font-size:.38em;letter-spacing:.04em;margin-top:10px;text-transform:none;font-weight:600}
 #mob p{margin:0 0 14px;font-size:17px;line-height:1.4;max-width:38ch;color:#e7e1d6}
-#mob ul{margin:0 0 18px;padding:0;list-style:none;display:grid;gap:7px;font-size:16px;color:#f3efe6}
-#mob li{padding-left:14px;border-left:2px solid #ff8a2c99}
-#mob .copyb{display:block;width:100%;max-width:340px;background:var(--hot);color:#1a1009;font-size:22px;font-weight:700;padding:13px 18px;border-radius:3px}
-#mob .copyb:hover{background:#ffa050}#mob .ok{min-height:1.3em;margin:10px 0 0;color:#9ad7ff;font-size:16px}
 #mob .back{display:inline-block;margin-top:16px;color:#c9d3d8;font-size:15px;text-decoration:none;border-bottom:1px solid #c9d3d855}
 @media (orientation:landscape) and (max-height:500px){
   #mob{flex-direction:row;align-items:center;justify-content:flex-start;gap:22px;padding:12px 22px 12px 28px}
   #mob svg.skyline{height:46%;opacity:.88}
   #mob .copy{max-width:min(560px,62vw)}
-  #mob .kicker{margin-bottom:6px;font-size:12px}
   #mob h1{font-size:clamp(28px,8.4vh,42px);margin-bottom:8px}
   #mob h1 span{margin-top:6px}
   #mob p{margin-bottom:8px;font-size:14px}
-  #mob ul{margin-bottom:10px;font-size:14px;gap:4px}
-  #mob .copyb{font-size:20px;padding:10px 16px}
   #mob .back{margin-top:10px}
 }
 </style></head><body class="load"><canvas id="c"></canvas>
@@ -95,34 +87,15 @@ dl{display:grid;grid-template-columns:max-content 1fr;gap:5px 16px;font-size:18p
     <circle cx="690" cy="46" r="11" fill="#f0c9a0" opacity=".85"/>
   </svg>
   <div class="copy">
-    <p class="kicker">зима · Череповец · двухтысячные</p>
-    <h1>Горячий прокат<span>Откройте на компьютере</span></h1>
-    <p>Сейчас игра запускается на компьютере: нужен большой экран, мышь и клавиатура. На мониторе вас ждёт настоящий зимний город — не картинка, а улицы, по которым можно уехать.</p>
-    <ul>
-      <li>Карта Череповца с рельефом, дворами и знакомыми местами</li>
-      <li>Машины, радио и открытый город без коридоров</li>
-      <li>Вечер, снег и зарево плавки над крышами</li>
-    </ul>
-    <button class="copyb" id="copyLink" type="button">Скопировать ссылку</button>
-    <p class="ok" id="copyOk" aria-live="polite"></p>
+    <h1>Горячий прокат<span>Череповец</span></h1>
+    <p>Игра работает только на компьютере: нужны клавиатура и мышь.</p>
     <a class="back" href="https://bbsk.me/">bbsk.me</a>
   </div>
 </div>
 <script>
 if(window.__gpMobile){
   document.body.className='mobile';
-  const mob=document.getElementById('mob');mob.hidden=false;
-  const url=location.hostname==='bbsk.me'?'https://bbsk.me/gta-che/':(location.origin+location.pathname.replace(/index\.html$/,''));
-  const btn=document.getElementById('copyLink'),ok=document.getElementById('copyOk');
-  const done=()=>{btn.textContent='Ссылка скопирована';ok.textContent='Можно открыть её на компьютере.';};
-  btn.onclick=async()=>{
-    try{await navigator.clipboard.writeText(url);done()}
-    catch{
-      const t=document.createElement('textarea');t.value=url;t.setAttribute('readonly','');t.style.position='fixed';t.style.left='-9999px';document.body.appendChild(t);t.select();
-      try{document.execCommand('copy');done()}catch{ok.textContent=url}
-      t.remove();
-    }
-  };
+  document.getElementById('mob').hidden=false;
 }else{
   const s=document.createElement('script');s.type='module';s.src='src/main.js';document.body.appendChild(s);
 }
