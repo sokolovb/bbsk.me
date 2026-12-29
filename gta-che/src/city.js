@@ -2,7 +2,7 @@ import * as T from 'three';
 import {Geo,rng,col,mul,clamp,lerp} from './geo.js';
 import * as X from './textures.js';
 import {buildLandmarks} from './landmarks.js';
-import {own} from './buildings.js';
+import {own,gone,height} from './buildings.js';
 import {Trees} from './trees.js';
 import {Street,signAtlas} from './street.js';
 import {E,initRelief,bend,level} from './relief.js';
@@ -155,7 +155,9 @@ export class City{
   buildBuildings(){this.walls=new Map;this.cyls=new Map;const pal=[[0xc79a5b,0x8fa98c,0xa5714f,0x7fa3b5,0xd8c58f],[0xf0d08a,0xe8b98a,0xf2e0b0,0xdfa58a,0xbfd0b8,0xf1e9da,0xe9c9b0],[0xd9a58c,0xcf9a86,0xe2c8b0,0xf0ddd0],[0xf2f0ea,0xdfe6ea,0xf0e2cc,0xd8e0d4,0xe8d5cc],[0xf6e7d2,0xf0f0f0,0xe6cfb8],[0xa7b4ba,0x8fa1ad,0xc4b9a4,0x9c8f84,0xb06f52],[0xc6b8a8,0xb39d8b,0xd2cabd],[0xffffff,0xe7dccb,0xcfdbe2]];
     const fh=[3,3.6,3.05,3.05,3.05,7,3,3.6],bw=[3.4,3.4,3.3,3.2,3.4,6,3.4,4],roofc=[[0x7d4638,0x5d6b5a,0x70706e,0x8a5a3a],[0x8c4b3a,0x6e7a6a,0x808080],[0x77746f],[0x706e6a],[0x8a8783],[0x6d7276],[0x6a625a],[0x7b7d80]];
     const BP=[0x7d9aa6,0xb8a07a,0x9c7b68,0xd5d5cf,0x7f9a7c,0xc4b49a];const r=rng(12),pk=a=>a[r()*a.length|0];
-    this.d.bld.forEach((b,bi)=>{const pp=b[4],q0=[];for(let i=0;i<pp.length;i+=2)q0.push([pp[i]/10,pp[i+1]/10]);b.L=level(q0,[q0.reduce((s,q)=>s+q[0],0)/q0.length,q0.reduce((s,q)=>s+q[1],0)/q0.length],own.has(bi)||b[3]?.012:.02);this.lift(b.L,()=>{const[st,H,,fl,p]=b;let h=H/10;const n=p.length/2,P=[];let cx=0,cz=0;for(let i=0;i<n;i++){P.push([p[i*2]/10,p[i*2+1]/10]);cx+=p[i*2]/10/n;cz+=p[i*2+1]/10/n}b.P=P;b.c=[cx,cz];
+    this.d.bld.forEach((b,bi)=>{const pp=b[4],q0=[];for(let i=0;i<pp.length;i+=2)q0.push([pp[i]/10,pp[i+1]/10]);b.L=level(q0,[q0.reduce((s,q)=>s+q[0],0)/q0.length,q0.reduce((s,q)=>s+q[1],0)/q0.length],own.has(bi)||b[3]?.012:.02);this.lift(b.L,()=>{const[st,H,,fl,p]=b;let h=height(bi)||H/10;const n=p.length/2,P=[];let cx=0,cz=0;for(let i=0;i<n;i++){P.push([p[i*2]/10,p[i*2+1]/10]);cx+=p[i*2]/10/n;cz+=p[i*2+1]/10/n}b.P=P;b.c=[cx,cz];
+      // случайные числа тратим и на убранный дом, и на перестроенные павильоны, чтобы у остальных домов не менялись цвета и вывески
+      if(gone.has(bi)||bi===2896||bi===2897){for(let i=0;i<4;i++)r();if(st===1||st===7)for(let i=0;i<n;i++){const a=P[i],c=P[(i+1)%n],L=Math.hypot(c[0]-a[0],c[1]-a[1]);this.street.shop(st,a,c,L,(c[1]-a[1])/L,-(c[0]-a[0])/L,true)}if(gone.has(bi)){b.P=[];return}}
       const mine=own.has(bi),skip=fl||mine;if(fl&&!mine)h=9;for(let i=0;i<n;i++){const a=P[i],c=P[(i+1)%n];this.addWall(a[0],a[1],c[0],c[1],h)}this.skirt(b,mine||fl||st===0||st===6?.03:.07,mine?0x8d8a84:0x77726a);if(skip)return;
       const tint=mul(pk(pal[st]),.86+r()*.14),G=this.geo(cx,cz,'f'+st),Q=this.geo(cx,cz,'plain'),floors=Math.max(1,Math.round(h/fh[st])),R=pk(roofc[st]),SN=mul(0xf0f5f9,.94+r()*.06);let long=0,li=0;
       for(let i=0;i<n;i++){const a=P[i],c=P[(i+1)%n],L=Math.hypot(c[0]-a[0],c[1]-a[1]);if(L>long){long=L;li=i}const bays=Math.max(L<1.8?0:1,Math.round(L/bw[st])),u=bays/4||.02,o=(i*3%4)/4,v=floors/4,v0=st===5?1-v:0;G.quad([c[0],0,c[1]],[a[0],0,a[1]],[a[0],h,a[1]],[c[0],h,c[1]],tint,[o,v0,o+u,v0,o+u,v0+v,o,v0+v]);

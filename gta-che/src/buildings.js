@@ -1,5 +1,6 @@
 import {K,E,W,N,S,edge,off,longest,face,streetFace,house,fence,kitMats} from './kit.js';
 import {cv,tex} from './textures.js';
+import {buildLuna,buildKaravan} from './luna.js';
 /* Узнаваемые здания Череповца. Контуры — с карты, облик — по фотографиям.
    LM: номер здания в city.json → функция постройки. Общие дома для них не рисуются. */
 const WH=0xf4f1ea,GD=0xe9bd4e,at=d=>Math.atan2(d[0],d[1]),PI=Math.PI;
@@ -10,6 +11,8 @@ function drum(k,a,b,R,y0,y1,o){const n=o.n||8,rot=-PI/n;k.rev(a,y0,b,[[R,0],[R,y
   const m=o.win||n,ap=n>12?R:R*Math.cos(PI/n);for(let i=0;i<m;i++){const q=k.sub(a,b,i/m*2*PI).sub(0,ap-(n>12?.06:0));q.win(0,y0+(y1-y0)*.2,R*(o.ww||.36),(y1-y0)*.62,'fan',{fr:.16,d:n>12?.18:.1,lit:.8});if(n===8)for(const s of[-1,1])q.plate(s*R*.34,y0+.5,R*.09,y1-y0-.8,.08,WH)}
   const cr=R*(o.over||1.13);k.dome(a,y1+.05,b,cr,o.dh,o.dc,'dome',24,R*.14);let y=y1+o.dh;if(o.neck){k.rev(a,y-.15,b,[[R*.17,0],[R*.17,o.neck]],10,o.nc||WH,{smooth:1});y+=o.neck-.2}y=o.ball?(k.rev(a,y,b,[[.02,0],[o.on,o.on*.8],[o.on*.9,o.on*1.4],[.02,o.on*2]],10,GD,{smooth:1,m:'gold'}),y+o.on*1.9):k.onion(a,y,b,o.on,o.oc??GD,o.om||'gold');k.cross(a,y-.1,b,o.cr||1)}
 const LM={
+  2897:{n:'Магазин «Луна»',f:buildLuna},
+  2896:{h:3.6,f:buildKaravan},
   // ---------- храмы
   1978:{n:'Воскресенский собор',f(C,b){const k=new K(C,b.c[0]+10.6,b.c[1]-2.4,Math.atan2(-.97,.245),b.c),gr=0x3f7058;
     const B=k.block(0,0,19.6,35.6,0,8.6,WH,'stuc');for(const[i,{k:q,L}]of B.entries()){q.plate(L/2,0,L+.3,.9,.18,0xcfcbc2);q.plate(L/2,7.7,L+.7,.35,.3,WH);q.plate(L/2,8.3,L+1,.35,.5,WH);if(i%2){for(let t=0;t<7;t++){const a=L*(t+.5)/7;q.win(a,2.4,1.7,4.4,'fan',{fr:.32,d:.16,lit:.8,sill:1})}for(let t=0;t<=7;t++)q.plate(Math.min(L-.4,Math.max(.4,L*t/7)),.9,.7,6.8,.22,WH)}}
@@ -237,6 +240,10 @@ const FREE={'Водонапорная башня на Ленина':(C,free)=>{l
     k.rev(0,14.7,0,[[4,0],[4,2.4]],8,0x39434c,{rot});k.rev(0,17.1,0,[[4.6,0],[4.6,.3],[.3,1.9]],8,0x7a3a30,{rot,m:'dome'});for(let i=0;i<8;i++){const q=k.sub(0,0,i*PI/4),t=q.sub(0,3.72);for(const s of[-.78,.78])t.win(s,14.9,1.45,2.1,'grid',{fr:0,lit:.9});for(let j=0;j<5;j++)q.sub((j-2)*.72,4.1).box(0,11.6,.1,.3,1.5,.9,0xa8543c);if(!(i%2)){const u=q.sub(0,4.15);u.archPlate(0,3.6,1.5,6.4,.24,WH);u.win(0,3.8,1.05,5.9,'fan',{b:.24,fr:0,lit:.9});q.sub(0,4.4).win(0,1.4,.8,.8,'rect',{fr:.1})}}
     const d=k.sub(0,0,PI/4).sub(0,4.5);d.box(0,0,.5,2.2,2.7,1.4,0x33373a);d.win(0,.2,1.2,2.2,'door',{b:1.2,tint:0x6a5a50,fr:.1,lit:0});k.box(0,19,0,.08,2.4,.08,0xd8dadc);k.box(.7,20.6,0,1.3,.7,.04,0x4a7fd0);C.addCyl(x,z,4.9);return[x,z]}};
 export const own=new Set(Object.keys(LM).map(Number));
+/** Настоящая высота, если на карте она неверна: по ней идут стены */
+export const height=bi=>LM[bi]?.h;
+/** Дома с карты, которых в игре нет. 5116: безликая двухэтажка вплотную к Воскресенскому собору */
+export const gone=new Set([5116]);
 export function buildSights(C){kitMats(C);C.pendWalls=[];const d=C.d;d.sights={};
   for(const i in LM){const o=LM[i],b=d.bld[i];try{C.lift(b.L,()=>o.f(C,b))}catch(e){console.error('здание',i,e)}if(o.n&&!o.poi&&!d.poi[o.n])d.sights[o.n]=(o.at||b.c).map(Math.round)}
   const free=(x,z,r)=>{for(let R=0;R<60;R+=3)for(let a=0;a<6.28;a+=.5){const o={x:x+Math.cos(a)*R,z:z+Math.sin(a)*R,y:0},q=C.nearestRoad(o.x,o.z,60);if(!C.collide(o,r)&&(!q||q.d>q.e.w/2+r)&&C.terrain(o.x,o.z)===0)return[o.x,o.z]}return[x,z]};
