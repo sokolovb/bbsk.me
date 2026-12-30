@@ -13,7 +13,7 @@ export const SPEC={
   marsh:{n:'Маршрутка «Молния»',len:5.4,wid:1.95,hood:1.15,roof:2.35,cab:[-2.66,-2.62,1.45,2.1],trunk:1.1,mass:2300,vmax:33,acc:5.6,grip:7,w:.34,cols:[0xf0c030,0xf0eee6,0xe8a020],round:0,f:3,van:1},
   truck:{n:'Прокатчик-55',len:7,wid:2.3,hood:1.3,roof:2.5,cab:[1.2,1.25,2.75,3.1],trunk:.9,mass:6000,vmax:28,acc:4.6,grip:6.6,w:.48,cols:[0x2f5a80,0xc8672a,0x6a7278],round:0,f:1,truck:1},
   police:{n:'Патруль ДПС',len:4.4,wid:1.74,hood:.86,roof:1.46,cab:[-1.6,-.95,.35,1.15],trunk:1,mass:1300,vmax:52,acc:10.5,grip:9.6,w:.31,cols:[0xf2f2ee],round:.06,f:0,pol:1},
-  tram:{n:'Трамвай',len:14.5,wid:2.5,roof:3.1,mass:18000,vmax:14,acc:1,grip:9,w:.4,cols:[0xc93a2c,0xe08a2a,0x2f6f8c],f:0,tram:1}};
+  tram:{n:'Трамвай',len:14.5,wid:2.5,roof:3.1,mass:18000,vmax:14,acc:1,grip:9,w:.4,cols:[0xc93a2c],f:0,tram:1}};
 const detail=new T.MeshLambertMaterial({vertexColors:true}),paints=new Map;
 const paint=(c,d=0)=>{const k=c+'|'+d;if(!paints.has(k))paints.set(k,new T.MeshStandardMaterial({color:new T.Color(c).multiplyScalar(1-d*.35),metalness:.25,roughness:.34+d*.5,envMapIntensity:.9}));return paints.get(k)};
 const glass=0x1d2a33;const hdD=new T.MeshStandardMaterial({vertexColors:true,roughness:.55,metalness:.15}),hdG=new T.MeshStandardMaterial({color:0x2c3a42,roughness:.06,metalness:.3,transparent:true,opacity:.58,envMapIntensity:1.5,depthWrite:false}),hdS=new T.MeshLambertMaterial({vertexColors:true,emissive:0x10161c});const cache={};
