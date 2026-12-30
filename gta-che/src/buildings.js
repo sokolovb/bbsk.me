@@ -2,6 +2,7 @@ import {K,E,W,N,S,edge,off,longest,face,streetFace,house,fence,kitMats} from './
 import {cv,tex} from './textures.js';
 import {buildLuna,buildKaravan} from './luna.js';
 import {buildCottages} from './cottages.js';
+import {buildStadium} from './stadium.js';
 /* Узнаваемые здания Череповца. Контуры — с карты, облик — по фотографиям.
    LM: номер здания в city.json → функция постройки. Общие дома для них не рисуются. */
 const WH=0xf4f1ea,GD=0xe9bd4e,at=d=>Math.atan2(d[0],d[1]),PI=Math.PI;
@@ -233,6 +234,9 @@ const LM={
   1650:{n:'Исторический музей',f(C,b){const pc=0xe2aa7c;house(C,1650,{h:5.6,col:pc,base:[.9,0xb09a88],corn:[.45,.55,WH],step:3,corner:[.7,WH,.14,.9],floors:[{y:1.6,w:1.2,h:2,t:'rect',fr:.24,hood:'flat'}],roof:{rise:2,inset:4.6,col:0x8f969a,over:.7}});const k=new K(C,b.c[0]-4,b.c[1]-1,at(W),b.c);
     k.rev(0,6.2,0,[[5,0],[5,3.6]],8,pc,{rot:PI/8,m:'stuc'});k.rev(0,9.6,0,[[5,0],[5.4,.1],[5.4,.5],[5,.52]],8,WH,{rot:PI/8});for(let i=0;i<8;i++){const q=k.sub(0,0,i*PI/4).sub(0,4.62);q.win(0,7.7,2,1.7,'arch',{fr:.2});for(const s of[-1,1])q.plate(s*1.75,6.4,.35,3.2,.1,WH)}k.dome(0,10.1,0,5.4,2.6,0x8f969a,'dome',24,.4);k.box(0,12.6,0,.1,1.8,.1,0xd8dadc);
     const f=face(C,1650,W);door(f.k,f.L*.5,1.6,2.8,0x5a4034,0x2e2b2a);f.k.text('ИСТОРИЧЕСКИЙ МУЗЕЙ',f.L*.5,4.5,.2,8,1,null,'#6a3a2c',.8)}},
+  3915:{n:'Стадион «Металлург»',poi:1,h:7,f:(C,b)=>buildStadium(C,'w',b)},
+  3916:{h:7,f:(C,b)=>buildStadium(C,'e',b)},
+  3917:{h:8.8,f:(C,b)=>buildStadium(C,'a',b)},
   1966:{n:'Лесомеханический техникум',f(C,b){const br=0x7d3a2a,hi=0x92503c;house(C,1966,{h:13,m:'brick',col:br,base:[1.2,0x8a847a],bands:[[4.6,.35,.18,hi],[8.7,.35,.18,hi]],corn:[.6,.55,hi],dent:hi,step:3.4,corner:[1.2,hi,.28,1.2],floors:[{y:1.7,w:1.3,h:2.1,t:'rect',fr:.16,fc:hi},{y:5.6,w:1.35,h:2.3,t:'rect',fr:.18,fc:0xb9a898},{y:9.6,w:1.3,h:2.1,t:'arch',fr:.18,fc:hi}],roof:{rise:2.2,inset:4.5,col:0x7d8286,over:.5},chim:4,chimCol:br,pass:(a,L,e)=>L>30&&Math.abs(a-L/2)<6.4});
     const e=edge(b.P,longest(b.P)),k=new K(C,e.c[0],e.c[1],Math.atan2(e.nx,e.nz),b.c),c=e.L/2,w=12;k.plate(c,0,w,13.8,1.4,br,'brick');for(const s of[-1,1]){k.plate(c+s*(w/2-.7),0,1.4,14.6,1.9,hi,'brick');k.box(c+s*(w/2-.7),14.6,1,1.7,.5,1.7,hi)}for(const y of[4.6,8.7])k.plate(c,y,w,.35,1.65,hi);
     k.ring(c,13.8,.02,4.4,.6,.8,br,20);k.ring(c,13.8,4,4.8,.5,1.15,hi,20);k.ring(c,13.8,3.1,3.4,1.2,.4,hi,20);k.disc(c,14.9,.8,1.45,0x2a3036,18);k.ring(c,14.9,.8,1.05,1.4,.2,hi,18,0,2*PI);k.box(c,18.4,1,2.2,.9,1.3,hi);for(const a of[-3.2,0,3.2]){k.win(c+a,9.4,2.1,3.7,'arch',{b:1.4,fr:.3,fc:0xc9b8a6});k.win(c+a,5.5,1.5,2.4,'rect',{b:1.4,fr:.2,fc:0xb9a898});if(a)k.win(c+a,1.7,1.5,2.2,'rect',{b:1.4,fr:.18,fc:hi})}door(k.sub(c,1.42),0,2,3.2,0x4a3028,0x2e2b2a)}}
