@@ -11,6 +11,16 @@ const MASTS=[[82,30],[82,-37],[-80,30],[-80,-37]];
 const W2=(a,b)=>[PCX+a*UX+b*VX,PCZ+a*UZ+b*VZ];
 const sport=C=>{if(!C.mats.sport)C.mats.sport=new T.MeshLambertMaterial({vertexColors:true});return 'sport'};
 const inPoly=(P,x,z)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const[a,b]=P[i],d=P[j][0],e=P[j][1];if((b>z)!==(e>z)&&x<(d-a)*(z-b)/(e-b)+a)c=!c}return c};
+/** Точка на круге катка: s — путь вдоль капсулы радиуса r, возвращает [x,z,tx,tz] (касательная для роста s) */
+export const STAD=[PCX,PCZ];
+export const SKATE_R=[ROI-3.0,ROI-6.2];
+export function skateAt(s,r){const L1=2*TS,A=Math.PI*r,T=2*L1+2*A;s%=T;if(s<0)s+=T;let a,b,da,db;
+  if(s<L1){a=TC[0]-TS+s;b=TC[1]+r;da=1;db=0}
+  else if(s<L1+A){const th=Math.PI/2-(s-L1)/r;a=TC[0]+TS+r*Math.cos(th);b=TC[1]+r*Math.sin(th);da=Math.sin(th);db=-Math.cos(th)}
+  else if(s<2*L1+A){a=TC[0]+TS-(s-L1-A);b=TC[1]-r;da=-1;db=0}
+  else{const th=-Math.PI/2-(s-2*L1-A)/r;a=TC[0]-TS+r*Math.cos(th);b=TC[1]+r*Math.sin(th);da=Math.sin(th);db=-Math.cos(th)}
+  return [PCX+a*UX+b*VX,PCZ+a*UZ+b*VZ,da*UX+db*VX,da*UZ+db*VZ];
+}
 /** Деревья внутри стадиона (поле, дорожка, трибуны, пристройка) не растут */
 export function onStadiumGround(C,x,z){
   const dx=x-PCX,dz=z-PCZ,a=dx*UX+dz*UZ,b=dx*VX+dz*VZ;
