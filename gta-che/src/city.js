@@ -4,7 +4,7 @@ import * as X from './textures.js';
 import {buildLandmarks} from './landmarks.js';
 import {own,gone,height} from './buildings.js';
 import {cottage} from './cottages.js';
-import {decodeArches,indexArches,edgeGaps,inCorridor,nearMouth} from './arches.js';
+import {decodeArches,indexArches,edgeGaps,inCorridor,nearMouth,snapArch} from './arches.js';
 import {Trees} from './trees.js';
 import {Street,signAtlas} from './street.js';
 import {E,initRelief,bend,level} from './relief.js';
@@ -186,7 +186,7 @@ export class City{
     this.d.bld.forEach((b,bi)=>{const pp=b[4],q0=[];for(let i=0;i<pp.length;i+=2)q0.push([pp[i]/10,pp[i+1]/10]);b.L=level(q0,[q0.reduce((s,q)=>s+q[0],0)/q0.length,q0.reduce((s,q)=>s+q[1],0)/q0.length],own.has(bi)||cottage.has(bi)||b[3]?.012:.02);this.lift(b.L,()=>{const[st,H,,fl,p]=b;let h=height(bi)||H/10;const n=p.length/2,P=[];let cx=0,cz=0;for(let i=0;i<n;i++){P.push([p[i*2]/10,p[i*2+1]/10]);cx+=p[i*2]/10/n;cz+=p[i*2+1]/10/n}b.P=P;b.c=[cx,cz];
       // случайные числа тратим и на убранный дом, и на перестроенные павильоны, чтобы у остальных домов не менялись цвета и вывески
       if(gone.has(bi)||bi===2896||bi===2897){for(let i=0;i<4;i++)r();if(st===1||st===7)for(let i=0;i<n;i++){const a=P[i],c=P[(i+1)%n],L=Math.hypot(c[0]-a[0],c[1]-a[1]);this.street.shop(st,a,c,L,(c[1]-a[1])/L,-(c[0]-a[0])/L,true)}if(gone.has(bi)){b.P=[];return}}
-      const mine=own.has(bi)||cottage.has(bi),skip=fl||mine;if(fl&&!mine)h=9;const gaps=skip?null:this.archBy.get(bi);const wh=cottage.has(bi)?6.4:h;
+      const mine=own.has(bi)||cottage.has(bi),skip=fl||mine;if(fl&&!mine)h=9;const gaps=skip?null:this.archBy.get(bi);if(gaps)for(const arch of gaps)snapArch(arch,P,st,h);const wh=cottage.has(bi)?6.4:h;
       for(let i=0;i<n;i++){const a=P[i],c=P[(i+1)%n];this.addSplitWall(a,c,wh,gaps?edgeGaps(P,i,gaps):null)}this.skirt(b,mine||fl||st===0||st===6?.03:.07,mine?0x8d8a84:0x77726a,gaps);
       if(gaps)for(const arch of gaps)this.drawArch(arch,h);
       if(cottage.has(bi)){for(let k=0;k<4;k++)r();if(st===1||st===7)for(let i=0;i<n;i++){const a=P[i],c=P[(i+1)%n],L=Math.hypot(c[0]-a[0],c[1]-a[1]);this.street.shop(st,a,c,L,(c[1]-a[1])/L,-(c[0]-a[0])/L,true)}}
@@ -195,7 +195,7 @@ export class City{
       for(let i=0;i<n;i++){const a=P[i],c=P[(i+1)%n],L=Math.hypot(c[0]-a[0],c[1]-a[1]);if(L>long){long=L;li=i}const bays=Math.max(L<1.8?0:1,Math.round(L/bw[st])),u=bays/4||.02,o=(i*3%4)/4,v=floors/4,v0=st===5?1-v:0;const eg=gaps?edgeGaps(P,i,gaps):null;
         if(!eg||!eg.length)G.quad([c[0],0,c[1]],[a[0],0,a[1]],[a[0],h,a[1]],[c[0],h,c[1]],tint,[o,v0,o+u,v0,o+u,v0+v,o,v0+v]);
         else this.facadeGaps(G,a,c,L,h,tint,o,u,v,v0,eg);
-        if(L>1.5){const nx=(c[1]-a[1])/L,nz=-(c[0]-a[0])/L;this.ao(cx,cz,c,a,nx,nz,eg);if((st===2||st===3)&&floors>1&&bays)this.street.wall(st,a,c,L,h,floors,bays,o,nx,nz,BP);if(st===1||st===2||st===7)this.street.shop(st,a,c,L,nx,nz)}
+        if(L>1.5){const nx=(c[1]-a[1])/L,nz=-(c[0]-a[0])/L;this.ao(cx,cz,c,a,nx,nz,eg);if((st===2||st===3)&&floors>1&&bays)this.street.wall(st,a,c,L,h,floors,bays,o,nx,nz,BP,eg);if(st===1||st===2||st===7)this.street.shop(st,a,c,L,nx,nz,false,eg)}
         if(st&&st!==6&&L>1){const nx=(c[1]-a[1])/L,nz=-(c[0]-a[0])/L;this.bandGaps(Q,a,c,L,nx,nz,.06,0,.6,0x77726a,eg);
           Q.quad([c[0]+nx*.25,h-.1,c[1]+nz*.25],[a[0]+nx*.25,h-.1,a[1]+nz*.25],[a[0]+nx*.25,h+.45,a[1]+nz*.25],[c[0]+nx*.25,h+.45,c[1]+nz*.25],mul(R,1.25))}}
       const gable=n===4&&(st===0||(st===1&&h<13))&&long<60;
@@ -214,11 +214,13 @@ export class City{
     let s=0;for(const g of gaps){quad(s,g[0],0,h);quad(g[0],g[1],g[2],h);s=g[1]}quad(s,L,0,h)}
   bandGaps(Q,a,c,L,nx,nz,off,y0,y1,col,gaps){const at=s=>[lerp(a[0],c[0],s/L)+nx*off,lerp(a[1],c[1],s/L)+nz*off];const piece=(s0,s1)=>{if(s1-s0<.05)return;const p0=at(s0),p1=at(s1);Q.quad([p1[0],y0,p1[1]],[p0[0],y0,p0[1]],[p0[0],y1,p0[1]],[p1[0],y1,p1[1]],col)};
     if(!gaps||!gaps.length){piece(0,L);return}let s=0;for(const g of gaps){piece(s,g[0]);s=g[1]}piece(s,L)}
-  drawArch(r,H){const dx=r.bx-r.ax,dz=r.bz-r.az,L=Math.hypot(dx,dz)||1,nx=-dz/L,nz=dx/L,hw=r.w/2,G=this.geo((r.ax+r.bx)/2,(r.az+r.bz)/2,'plain'),inn=0x6d675f,ceil=0x5c5852;
-    const P=(x,z,y)=>[x,y,z];
-    for(const s of[-1,1]){const ax=r.ax+nx*hw*s,az=r.az+nz*hw*s,bx=r.bx+nx*hw*s,bz=r.bz+nz*hw*s;s>0?G.quad(P(ax,az,0),P(bx,bz,0),P(bx,bz,r.h),P(ax,az,r.h),inn):G.quad(P(bx,bz,0),P(ax,az,0),P(ax,az,r.h),P(bx,bz,r.h),inn);
-      this.addWall(ax,az,bx,bz,H)}
-    G.quad(P(r.ax+nx*hw,r.az+nz*hw,r.h),P(r.bx+nx*hw,r.bz+nz*hw,r.h),P(r.bx-nx*hw,r.bz-nz*hw,r.h),P(r.ax-nx*hw,r.az-nz*hw,r.h),ceil)}
+  drawArch(r,H){const G=this.geo((r.ax+r.bx)/2,(r.az+r.bz)/2,'plain'),inn=0x6d675f,ceil=0x5c5852;
+    const P=(p,y)=>[p[0],y,p[1]];
+    const LA=r.LA||[r.ax,r.az],RA=r.RA||[r.ax,r.az],LB=r.LB||[r.bx,r.bz],RB=r.RB||[r.bx,r.bz];
+    G.quad(P(LA,0),P(LB,0),P(LB,r.h),P(LA,r.h),inn);
+    G.quad(P(RB,0),P(RA,0),P(RA,r.h),P(RB,r.h),inn);
+    this.addWall(LA[0],LA[1],LB[0],LB[1],H);this.addWall(RA[0],RA[1],RB[0],RB[1],H);
+    G.quad(P(LA,r.h),P(LB,r.h),P(RB,r.h),P(RA,r.h),ceil)}
   inPassage(x,z){if(!this.arch)return false;for(const r of this.arch)if(inCorridor(r,x,z))return true;return false}
   archMouth(x,z,rad=2.4){if(!this.arch)return false;for(const r of this.arch)if(nearMouth(r,x,z,rad))return true;return false}
   // ---------- деревья и фонари
