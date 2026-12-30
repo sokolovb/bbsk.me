@@ -4,6 +4,7 @@ import * as X from './textures.js';
 import {buildLandmarks} from './landmarks.js';
 import {own,gone,height} from './buildings.js';
 import {cottage} from './cottages.js';
+import {decodeArches,indexArches,edgeGaps,inCorridor,nearMouth,snapArch} from './arches.js';
 import {Trees} from './trees.js';
 import {Street,signAtlas} from './street.js';
 import {E,initRelief,bend,level} from './relief.js';
@@ -16,6 +17,7 @@ export class City{
   constructor(scene){this.scene=scene;this.mats={};this.night={value:0};this.street=new Street(this);this.detR=130}
   async load(url,prog=()=>{}){
     const d=this.d=await(await fetch(url)).json();const tick=async(p,s)=>{prog(p,s);await new Promise(r=>setTimeout(r,15))};
+    try{const A=await(await fetch(url.replace(/city\.json(?:\?.*)?$/,'arches.json'))).json();d.arch=A.a||[]}catch{d.arch=[]}
     [this.x0,this.z0,this.x1,this.z1]=d.b;this.nx=Math.ceil((this.x1-this.x0)/CH);this.nz=Math.ceil((this.z1-this.z0)/CH);
     await tick(.15,'Замораживаем Шексну');this.initTerrain();initRelief(d,this.x0,this.z0,this.nx,this.nz);
     this.V=d.v;this.ways=d.ways;this.names=d.names;this.initGraph();
@@ -180,16 +182,21 @@ export class City{
   buildBuildings(){this.walls=new Map;this.cyls=new Map;const pal=[[0xc79a5b,0x8fa98c,0xa5714f,0x7fa3b5,0xd8c58f],[0xf0d08a,0xe8b98a,0xf2e0b0,0xdfa58a,0xbfd0b8,0xf1e9da,0xe9c9b0],[0xd9a58c,0xcf9a86,0xe2c8b0,0xf0ddd0],[0xf2f0ea,0xdfe6ea,0xf0e2cc,0xd8e0d4,0xe8d5cc],[0xf6e7d2,0xf0f0f0,0xe6cfb8],[0xa7b4ba,0x8fa1ad,0xc4b9a4,0x9c8f84,0xb06f52],[0xc6b8a8,0xb39d8b,0xd2cabd],[0xffffff,0xe7dccb,0xcfdbe2]];
     const fh=[3,3.6,3.05,3.05,3.05,7,3,3.6],bw=[3.4,3.4,3.3,3.2,3.4,6,3.4,4],roofc=[[0x7d4638,0x5d6b5a,0x70706e,0x8a5a3a],[0x8c4b3a,0x6e7a6a,0x808080],[0x77746f],[0x706e6a],[0x8a8783],[0x6d7276],[0x6a625a],[0x7b7d80]];
     const BP=[0x7d9aa6,0xb8a07a,0x9c7b68,0xd5d5cf,0x7f9a7c,0xc4b49a];const r=rng(12),pk=a=>a[r()*a.length|0];
+    this.arch=decodeArches(this.d.arch);this.archBy=indexArches(this.arch);
     this.d.bld.forEach((b,bi)=>{const pp=b[4],q0=[];for(let i=0;i<pp.length;i+=2)q0.push([pp[i]/10,pp[i+1]/10]);b.L=level(q0,[q0.reduce((s,q)=>s+q[0],0)/q0.length,q0.reduce((s,q)=>s+q[1],0)/q0.length],own.has(bi)||cottage.has(bi)||b[3]?.012:.02);this.lift(b.L,()=>{const[st,H,,fl,p]=b;let h=height(bi)||H/10;const n=p.length/2,P=[];let cx=0,cz=0;for(let i=0;i<n;i++){P.push([p[i*2]/10,p[i*2+1]/10]);cx+=p[i*2]/10/n;cz+=p[i*2+1]/10/n}b.P=P;b.c=[cx,cz];
       // случайные числа тратим и на убранный дом, и на перестроенные павильоны, чтобы у остальных домов не менялись цвета и вывески
       if(gone.has(bi)||bi===2896||bi===2897){for(let i=0;i<4;i++)r();if(st===1||st===7)for(let i=0;i<n;i++){const a=P[i],c=P[(i+1)%n],L=Math.hypot(c[0]-a[0],c[1]-a[1]);this.street.shop(st,a,c,L,(c[1]-a[1])/L,-(c[0]-a[0])/L,true)}if(gone.has(bi)){b.P=[];return}}
-      const mine=own.has(bi)||cottage.has(bi),skip=fl||mine;if(fl&&!mine)h=9;for(let i=0;i<n;i++){const a=P[i],c=P[(i+1)%n];this.addWall(a[0],a[1],c[0],c[1],cottage.has(bi)?6.4:h)}this.skirt(b,mine||fl||st===0||st===6?.03:.07,mine?0x8d8a84:0x77726a);
+      const mine=own.has(bi)||cottage.has(bi),skip=fl||mine;if(fl&&!mine)h=9;const gaps=skip?null:this.archBy.get(bi);if(gaps)for(const arch of gaps)snapArch(arch,P,st,h);const wh=cottage.has(bi)?6.4:h;
+      for(let i=0;i<n;i++){const a=P[i],c=P[(i+1)%n];this.addSplitWall(a,c,wh,gaps?edgeGaps(P,i,gaps):null)}this.skirt(b,mine||fl||st===0||st===6?.03:.07,mine?0x8d8a84:0x77726a,gaps);
+      if(gaps)for(const arch of gaps)this.drawArch(arch,h);
       if(cottage.has(bi)){for(let k=0;k<4;k++)r();if(st===1||st===7)for(let i=0;i<n;i++){const a=P[i],c=P[(i+1)%n],L=Math.hypot(c[0]-a[0],c[1]-a[1]);this.street.shop(st,a,c,L,(c[1]-a[1])/L,-(c[0]-a[0])/L,true)}}
       if(skip)return;
       const tint=mul(pk(pal[st]),.86+r()*.14),G=this.geo(cx,cz,'f'+st),Q=this.geo(cx,cz,'plain'),floors=Math.max(1,Math.round(h/fh[st])),R=pk(roofc[st]),SN=mul(0xf0f5f9,.94+r()*.06);let long=0,li=0;
-      for(let i=0;i<n;i++){const a=P[i],c=P[(i+1)%n],L=Math.hypot(c[0]-a[0],c[1]-a[1]);if(L>long){long=L;li=i}const bays=Math.max(L<1.8?0:1,Math.round(L/bw[st])),u=bays/4||.02,o=(i*3%4)/4,v=floors/4,v0=st===5?1-v:0;G.quad([c[0],0,c[1]],[a[0],0,a[1]],[a[0],h,a[1]],[c[0],h,c[1]],tint,[o,v0,o+u,v0,o+u,v0+v,o,v0+v]);
-        if(L>1.5){const nx=(c[1]-a[1])/L,nz=-(c[0]-a[0])/L;this.ao(cx,cz,c,a,nx,nz);if((st===2||st===3)&&floors>1&&bays)this.street.wall(st,a,c,L,h,floors,bays,o,nx,nz,BP);if(st===1||st===2||st===7)this.street.shop(st,a,c,L,nx,nz)}
-        if(st&&st!==6&&L>1){const nx=(c[1]-a[1])/L,nz=-(c[0]-a[0])/L;Q.quad([c[0]+nx*.06,0,c[1]+nz*.06],[a[0]+nx*.06,0,a[1]+nz*.06],[a[0]+nx*.06,.6,a[1]+nz*.06],[c[0]+nx*.06,.6,c[1]+nz*.06],0x77726a);
+      for(let i=0;i<n;i++){const a=P[i],c=P[(i+1)%n],L=Math.hypot(c[0]-a[0],c[1]-a[1]);if(L>long){long=L;li=i}const bays=Math.max(L<1.8?0:1,Math.round(L/bw[st])),u=bays/4||.02,o=(i*3%4)/4,v=floors/4,v0=st===5?1-v:0;const eg=gaps?edgeGaps(P,i,gaps):null;
+        if(!eg||!eg.length)G.quad([c[0],0,c[1]],[a[0],0,a[1]],[a[0],h,a[1]],[c[0],h,c[1]],tint,[o,v0,o+u,v0,o+u,v0+v,o,v0+v]);
+        else this.facadeGaps(G,a,c,L,h,tint,o,u,v,v0,eg);
+        if(L>1.5){const nx=(c[1]-a[1])/L,nz=-(c[0]-a[0])/L;this.ao(cx,cz,c,a,nx,nz,eg);if((st===2||st===3)&&floors>1&&bays)this.street.wall(st,a,c,L,h,floors,bays,o,nx,nz,BP,eg);if(st===1||st===2||st===7)this.street.shop(st,a,c,L,nx,nz,false,eg)}
+        if(st&&st!==6&&L>1){const nx=(c[1]-a[1])/L,nz=-(c[0]-a[0])/L;this.bandGaps(Q,a,c,L,nx,nz,.06,0,.6,0x77726a,eg);
           Q.quad([c[0]+nx*.25,h-.1,c[1]+nz*.25],[a[0]+nx*.25,h-.1,a[1]+nz*.25],[a[0]+nx*.25,h+.45,a[1]+nz*.25],[c[0]+nx*.25,h+.45,c[1]+nz*.25],mul(R,1.25))}}
       const gable=n===4&&(st===0||(st===1&&h<13))&&long<60;
       if(gable){const A=P[li],B=P[(li+1)%4],C=P[(li+2)%4],D=P[(li+3)%4],W=Math.hypot(C[0]-B[0],C[1]-B[1]),rh=Math.min(W*.33,4),hip=st===1?.3*W/long:0,m1=[(A[0]+D[0])/2,(A[1]+D[1])/2],m2=[(B[0]+C[0])/2,(B[1]+C[1])/2],E=[lerp(m1[0],m2[0],hip),h+rh,lerp(m1[1],m2[1],hip)],F=[lerp(m2[0],m1[0],hip),h+rh,lerp(m2[1],m1[1],hip)];
@@ -198,9 +205,24 @@ export class City{
         if(st>=2&&st<=4&&h>13){const a=P[li],c=P[(li+1)%n],k=Math.floor(long/18),nx=(c[1]-a[1])/long,nz=-(c[0]-a[0])/long,an=Math.atan2(c[0]-a[0],c[1]-a[1]);for(let i=0;i<k;i++){const t=(i+.5)/k,x=lerp(a[0],c[0],t),z=lerp(a[1],c[1],t);this.street.entrance(x,z,Math.atan2(nx,nz),nx,nz);Q.box(x-nx*5,h,z-nz*5,2.4,1.9,2.4,0xa9a59d,an)}}
         if(st===5&&long>40){const a=P[li],c=P[(li+1)%n],nx=-(c[1]-a[1])/long,nz=(c[0]-a[0])/long,an=Math.atan2(c[0]-a[0],c[1]-a[1]);for(let t=12;t<long-8;t+=26)Q.box(lerp(a[0],c[0],t/long)+nx*9,h,lerp(a[1],c[1],t/long)+nz*9,5,2.6,14,0x87929a,an,.6)}}})})}
   /** Тень у стены ложится на землю, а не на пол дома */
-  ao(cx,cz,c,a,nx,nz){this.lift(null,()=>{const G=this.geo(cx,cz,'ao'),n=Math.max(1,Math.ceil(Math.hypot(a[0]-c[0],a[1]-c[1])/10)),P=(t,o)=>[lerp(c[0],a[0],t)+nx*o,.13,lerp(c[1],a[1],t)+nz*o];for(let i=0;i<n;i++)G.quad(P(i/n,2),P((i+1)/n,2),P((i+1)/n,0),P(i/n,0),0xffffff,[0,0,1,0,1,1,0,1])})}
+  ao(cx,cz,c,a,nx,nz,gaps){this.lift(null,()=>{const G=this.geo(cx,cz,'ao'),L=Math.hypot(a[0]-c[0],a[1]-c[1])||1,n=Math.max(1,Math.ceil(L/10)),P=(t,o)=>[lerp(c[0],a[0],t)+nx*o,.13,lerp(c[1],a[1],t)+nz*o];for(let i=0;i<n;i++){const t0=i/n,t1=(i+1)/n;if(gaps&&gaps.some(g=>{const s0=1-g[1]/L,s1=1-g[0]/L;return t1>s0&&t0<s1}))continue;G.quad(P(t0,2),P(t1,2),P(t1,0),P(t0,0),0xffffff,[0,0,1,0,1,1,0,1])}})}
   /** Цоколь до земли там, где дом стоит на склоне */
-  skirt(b,o,cl){if(b.L.hang<.04)return;const P=b.P,G=this.geo(...b.c,'plain');for(let i=0;i<P.length;i++){const a=P[i],c=P[(i+1)%P.length],L=Math.hypot(c[0]-a[0],c[1]-a[1]);if(L<.05)continue;const nx=(c[1]-a[1])/L*o,nz=-(c[0]-a[0])/L*o,n=Math.max(1,Math.ceil(L/10)),V=t=>{const x=lerp(c[0],a[0],t)+nx,z=lerp(c[1],a[1],t)+nz;return[x,Math.min(0,E(x,z)-b.L(x,z))-.3,z]};for(let k=0;k<n;k++){const u=V(k/n),v=V((k+1)/n);if(Math.min(u[1],v[1])>-.31)continue;G.quad(u,v,[v[0],.02,v[2]],[u[0],.02,u[2]],cl)}}}
+  skirt(b,o,cl,arch){if(b.L.hang<.04)return;const P=b.P,G=this.geo(...b.c,'plain');for(let i=0;i<P.length;i++){const a=P[i],c=P[(i+1)%P.length],L=Math.hypot(c[0]-a[0],c[1]-a[1]);if(L<.05)continue;const nx=(c[1]-a[1])/L*o,nz=-(c[0]-a[0])/L*o,n=Math.max(1,Math.ceil(L/10)),V=t=>{const x=lerp(c[0],a[0],t)+nx,z=lerp(c[1],a[1],t)+nz;return[x,Math.min(0,E(x,z)-b.L(x,z))-.3,z]};const gaps=arch?edgeGaps(P,i,arch):null;for(let k=0;k<n;k++){const t0=k/n,t1=(k+1)/n;if(gaps&&gaps.some(g=>{const s0=1-g[1]/L,s1=1-g[0]/L;return t1>s0&&t0<s1}))continue;const u=V(t0),v=V(t1);if(Math.min(u[1],v[1])>-.31)continue;G.quad(u,v,[v[0],.02,v[2]],[u[0],.02,u[2]],cl)}}}
+  addSplitWall(a,c,h,gaps){if(!gaps||!gaps.length){this.addWall(a[0],a[1],c[0],c[1],h);return}const L=Math.hypot(c[0]-a[0],c[1]-a[1])||1;let s=0;const put=(s0,s1,hh,y)=>{if(s1-s0<.08)return;this.addWall(a[0]+(c[0]-a[0])*s0/L,a[1]+(c[1]-a[1])*s0/L,a[0]+(c[0]-a[0])*s1/L,a[1]+(c[1]-a[1])*s1/L,hh,y)};
+    for(const g of gaps){put(s,g[0],h);put(g[0],g[1],h,g[2]);s=g[1]}put(s,L,h)}
+  facadeGaps(G,a,c,L,h,tint,o,u,v,v0,gaps){const at=s=>[lerp(a[0],c[0],s/L),lerp(a[1],c[1],s/L)];const quad=(s0,s1,y0,y1)=>{if(s1-s0<.05||y1-y0<.05)return;const p0=at(s0),p1=at(s1),ua=o+u*(1-s1/L),ub=o+u*(1-s0/L),va=v0+v*y0/h,vb=v0+v*y1/h;G.quad([p1[0],y0,p1[1]],[p0[0],y0,p0[1]],[p0[0],y1,p0[1]],[p1[0],y1,p1[1]],tint,[ua,va,ub,va,ub,vb,ua,vb])};
+    let s=0;for(const g of gaps){quad(s,g[0],0,h);quad(g[0],g[1],g[2],h);s=g[1]}quad(s,L,0,h)}
+  bandGaps(Q,a,c,L,nx,nz,off,y0,y1,col,gaps){const at=s=>[lerp(a[0],c[0],s/L)+nx*off,lerp(a[1],c[1],s/L)+nz*off];const piece=(s0,s1)=>{if(s1-s0<.05)return;const p0=at(s0),p1=at(s1);Q.quad([p1[0],y0,p1[1]],[p0[0],y0,p0[1]],[p0[0],y1,p0[1]],[p1[0],y1,p1[1]],col)};
+    if(!gaps||!gaps.length){piece(0,L);return}let s=0;for(const g of gaps){piece(s,g[0]);s=g[1]}piece(s,L)}
+  drawArch(r,H){const G=this.geo((r.ax+r.bx)/2,(r.az+r.bz)/2,'plain'),inn=0x6d675f,ceil=0x5c5852;
+    const P=(p,y)=>[p[0],y,p[1]];
+    const LA=r.LA||[r.ax,r.az],RA=r.RA||[r.ax,r.az],LB=r.LB||[r.bx,r.bz],RB=r.RB||[r.bx,r.bz];
+    G.quad(P(LA,0),P(LB,0),P(LB,r.h),P(LA,r.h),inn);
+    G.quad(P(RB,0),P(RA,0),P(RA,r.h),P(RB,r.h),inn);
+    this.addWall(LA[0],LA[1],LB[0],LB[1],H);this.addWall(RA[0],RA[1],RB[0],RB[1],H);
+    G.quad(P(LA,r.h),P(LB,r.h),P(RB,r.h),P(RA,r.h),ceil)}
+  inPassage(x,z){if(!this.arch)return false;for(const r of this.arch)if(inCorridor(r,x,z))return true;return false}
+  archMouth(x,z,rad=2.4){if(!this.arch)return false;for(const r of this.arch)if(nearMouth(r,x,z,rad))return true;return false}
   // ---------- деревья и фонари
   buildLamps(){const g=new Geo;g.lathe(0,0,0,[[.11,0],[.07,8]],5,0x6d7478);g.beam([0,7.9,0],[0,8.4,2],.09,0x6d7478);g.box(0,8.3,2.1,.32,.14,.8,0xd8d8d0);const geo=g.build();
     const pool=new T.PlaneGeometry(17,17);pool.rotateX(-Math.PI/2);pool.translate(0,.2,3);const halo=new T.PlaneGeometry(2.4,2.4);halo.translate(0,8.3,2.1);
