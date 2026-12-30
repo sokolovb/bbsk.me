@@ -33,14 +33,37 @@ function carGeo(k){if(cache[k])return cache[k];const s=SPEC[k],P=new Geo,D=new G
       if(s.van&&k==='marsh')D.box(m*(W+.0),1.02,-.6,.02,.09,3.4,0x26333c);
       D.box(m*(W+.06),h+.04,c3-.28,.17,.13,.1,0x1c1c1c);for(const z of[(c1+c2)/2+.2,(c1+c2)/2-.75])D.box(m*(W*.975),h-.14,z,.03,.03,.16,0x2c2c2c);D.box(m*W*.985,y0+.16,0,.035,.06,s.len*.6,0x2a2a2a);
       for(const z of[L*.63,-L*.62]){const n=9,R=wy+.075;for(let i=0;i<n;i++){const a=i/n*Math.PI,b=(i+1)/n*Math.PI,x=m*(W+.004);const A=[x,wy+Math.sin(a)*R,z+Math.cos(a)*R],B=[x,wy+Math.sin(b)*R,z+Math.cos(b)*R],C=[x,wy,z];m>0?D.tri(C,B,A,0x101010):D.tri(C,A,B,0x101010)}}
-      hl.push([m*W*.68,h-.28-r,L+.0]);tl.push([m*W*.72,t-.24-r,-L-.01])}
-    const ch=k==='yagorba'||k==='les'?0xb9bdc0:0x2c2d2f;D.box(0,y0+.06,L-.02,W*1.9,.17,.16,ch);D.box(0,y0+.08,-L+.02,W*1.9,.17,.16,ch);D.box(0,h-.36-r,L-.02,W*.85,.15,.06,0x17181a);D.box(0,y0+.1,L+.06,.5,.11,.02,0xf4f4f0);D.box(0,y0+.12,-L-.07,.5,.11,.02,0xf4f4f0);
+      hl.push([m*W*.68,h-.14-r,L+.0]);tl.push([m*W*.72,t-.24-r,-L-.01])}
+    const ch=k==='yagorba'||k==='les'?0xb9bdc0:0x2c2d2f;D.box(0,y0+.06,L-.02,W*1.9,.17,.16,ch);D.box(0,y0+.08,-L+.02,W*1.9,.17,.16,ch);D.box(0,h-.22-r,L-.02,W*.85,.15,.06,0x17181a);D.box(0,y0+.1,L+.06,.5,.11,.02,0xf4f4f0);D.box(0,y0+.12,-L-.07,.5,.11,.02,0xf4f4f0);
     if(s.spoil){P.box(0,t+.2,-L+.2,W*1.7,.05,.3,0xffffff);for(const m of[-1,1])P.box(m*W*.6,t,-L+.2,.06,.2,.16,0xffffff);for(const x of[-.22,.22])D.box(x,s.hood-.005,.9+.55,.2,.02,1.15,0x17181b);}
     if(k==='les'){D.box(0,s.roof+.02,-.7,W*1.4,.06,1.9,0x2c2c2c);D.lathe(0,.85,-L-.16,[[.02,0],[.32,.01],[.32,.2],[.02,.21]],10,0x222222)}
     if(s.pol){for(const m of[-1,1])D.box(m*W*.985,.56,0,.04,.17,s.len*.86,0x2456a8);D.box(0,h+.0,L*.68,W*1.2,.012,.12,0x2456a8);D.box(0,s.roof+.02,-.3,1.1,.05,.24,0x222222)}}
   const box=(l,w,h2,d)=>{const G=new Geo;for(const p of l)G.box(p[0],p[1]-h2/2,p[2],w,h2,d,0xffffff);return G.build()};const big=s.tram||s.truck;
   return cache[k]={P:P.build(),D:D.build(),H:box(hl,big?.3:.28,.17,.07),Tl:box(tl,big?.24:.26,.13,.06),W:wheelGeo(s.w),hl,tl}}
 let beamG,beamM,sirenG,polT,polG;
+const driverParts={
+  head:new T.SphereGeometry(1,10,8),body:new T.SphereGeometry(1,10,8),
+  arm:new T.CylinderGeometry(.055,.065,.34,6),neck:new T.CylinderGeometry(.07,.075,.1,7),
+  hair:new T.SphereGeometry(1,8,6),
+  mat:[0x293947,0x564139,0x37453b,0x654536].map(color=>new T.MeshLambertMaterial({color})),
+  skin:[0xc98e69,0xd6a17a,0xb97855,0xe0b18a].map(color=>new T.MeshLambertMaterial({color})),
+  dark:new T.MeshLambertMaterial({color:0x302a27})
+};
+function makeDriver(s,variant){
+  const root=new T.Group(),shirt=driverParts.mat[variant],skin=driverParts.skin[variant];
+  const add=(geo,mat,x,y,z,sx,sy,sz,rz=0)=>{const m=new T.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.rotation.z=rz;root.add(m)};
+  const z=s.cab[2]+(s.cab[1]-s.cab[2])*.34,y=Math.min(s.hood,s.trunk)-.03;
+  // Компактный силуэт за рулём, на водительской стороне (+X).
+  add(driverParts.body,shirt,.34,y+.16,z,.22,.27,.16);
+  add(driverParts.neck,skin,.34,y+.38,z+.015,1,1,1);
+  add(driverParts.head,skin,.34,y+.53,z+.035,.14,.17,.14);
+  add(driverParts.hair,driverParts.dark,.34,y+.64,z+.025,.145,.075,.14);
+  add(driverParts.arm,shirt,.2,y+.21,z+.2,1,1,1,-.42);
+  add(driverParts.arm,shirt,.43,y+.21,z+.2,1,1,1,.42);
+  add(driverParts.arm,skin,.13,y+.07,z+.32,.78,.72,.8,-.52);
+  add(driverParts.arm,skin,.49,y+.07,z+.32,.78,.72,.8,.52);
+  root.renderOrder=3;return root;
+}
 export const lights={night:0};
 export class Car{
   constructor(scene,type,color){this.scene=scene;this.type=type;const s=this.s=SPEC[type],g=carGeo(type);this.color=color??pick(s.cols);const r=this.root=new T.Group;r.rotation.order='YXZ';this.body=new T.Group;r.add(this.body);this.pm=new T.Mesh(g.P,paint(this.color));const d=this.dtm=new T.Mesh(g.D,detail);this.lowg=g;for(const m of[this.pm,d]){m.castShadow=true;m.receiveShadow=true;this.body.add(m)}
@@ -50,6 +73,9 @@ export class Car{
     this.bm=new T.Mesh(beamG,beamM);this.bm.position.z=s.len/2-1.5;this.bm.renderOrder=4;r.add(this.bm);
     if(s.pol){sirenG=sirenG||new T.BoxGeometry(.5,.13,.2);this.sl=[0xff2a1a,0x2a5aff].map((c,i)=>{const m=new T.Mesh(sirenG,new T.MeshBasicMaterial({color:c}));m.position.set(i?.27:-.27,s.roof+.12,-.3);this.body.add(m);return m})}
     if(s.pol){polT=polT||['ПОЛИЦИЯ','ДПС'].map(t=>new T.MeshLambertMaterial({map:sign(t,'#2456a8','#ffffff')}));polG=polG||[new T.PlaneGeometry(1.9,.24),new T.PlaneGeometry(1.1,.2)];for(const m of[-1,1]){const q=new T.Mesh(polG[0],polT[0]);q.position.set(m*(s.wid/2+.012),.64,0);q.rotation.y=m*Math.PI/2;this.body.add(q)}const q=new T.Mesh(polG[1],polT[1]);q.rotation.set(-Math.PI/2,0,0);q.position.set(0,s.hood+.055,s.len*.33);this.body.add(q)}
+    this.hasVisualDriver=!s.tram;
+    this.driverMesh=this.hasVisualDriver?makeDriver(s,Math.random()*driverParts.mat.length|0):null;
+    if(this.driverMesh)this.body.add(this.driverMesh);
     scene.add(r);this.x=this.y=this.z=0;this.h=0;this.vx=this.vz=this.vy=0;this.steer=0;this.hp=1000;this.roll=0;this.pit=0;this.spin=0;this.thr=0;this.brk=0;this.str=0;this.hb=0;this.driver=null;this.dmg=0;this.rx=0;this.t=0;this.siren=false;this.fire=0;this.f=0;this.l=0}
   /** Подробная модель вблизи */
   lod(d,max){const h=d<(this.hd?max+6:max)&&!this.wreck;this.pm.castShadow=this.dtm.castShadow=d<85;if(h===this.hd)return;this.hd=h;const q=hdGeo(this.type,this.s),g=h?q:this.lowg;this.pm.geometry=g.P;this.dtm.geometry=g.D;this.dtm.material=h?hdD:detail;this.hm.geometry=g.H;this.tm.geometry=g.Tl;for(const w of this.wh){w.geometry=g.W;w.material=h?hdD:detail}
@@ -77,6 +103,6 @@ export class Car{
   bump(v){this.hurt(Math.max(0,v-3)**1.35*4.2);this.onBump&&this.onBump(this,v)}
   pose(dt,C){const s=this.s,S=Math.sin(this.h),Cc=Math.cos(this.h),L=s.len*.32,a=C.ground(this.x+S*L,this.z+Cc*L,this.y+.5),b=C.ground(this.x-S*L,this.z-Cc*L,this.y+.5);const dk=C.onDeck,fx=this.x+S*L,fz=this.z+Cc*L,bx=this.x-S*L,bz=this.z-Cc*L,e0=E(this.x,this.z),w2=s.wid*.5,sr=dk?0:Math.atan2(E(this.x+Cc*w2,this.z-S*w2)-E(this.x-Cc*w2,this.z+S*w2),s.wid);this.sr=(this.sr||0)+(sr-(this.sr||0))*Math.min(1,dt*9);let tp=-Math.atan2(clamp(a+E(fx,fz)-b-E(bx,bz),-2,2),2*L);if(this.y>Math.max(a,b)+.4)tp=clamp(-this.vy*-.02,-.3,.3);this.pit+=(tp-this.pit)*Math.min(1,dt*9);this.root.position.set(this.x,this.y+e0,this.z);this.root.rotation.set(this.pit,this.h,this.sr);
     if(!this.wreck){const tr=clamp((this.yr||0)*this.f*.0062,-.09,.09);this.roll+=(tr-this.roll)*Math.min(1,dt*7);const ac=clamp((this.acc||0)*-.0035,-.05,.05);this.rx+=(ac-this.rx)*Math.min(1,dt*7);this.body.rotation.z=this.roll;this.body.rotation.x=this.rx}
-    this.spin+=this.f/s.w*dt;this.wh.forEach((w,i)=>{w.rotation.y=i<2?-this.steer:0;w.rotation.x=this.spin});const on=lights.night>.25&&!this.wreck&&(this.driver||s.tram);this.bm.visible=on;
+    this.spin+=this.f/s.w*dt;this.wh.forEach((w,i)=>{w.rotation.y=i<2?-this.steer:0;w.rotation.x=this.spin});if(this.driverMesh)this.driverMesh.visible=this.hasVisualDriver&&(this.driver==='npc'||this.driver==='cop')&&!this.wreck;const on=lights.night>.25&&!this.wreck&&(this.driver||s.tram);this.bm.visible=on;
     if(this.sl)this.sl.forEach((m,i)=>{const f=this.siren&&!this.wreck&&((this.t*7|0)%2===i);m.material.color.setHex(f?(i?0x5a8aff:0xff4030):(i?0x14245a:0x5a1410))})}
 }
