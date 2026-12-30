@@ -1,0 +1,21 @@
+# macOS / Windows
+.DS_Store
+._*
+Thumbs.db
+desktop.ini
+
+# Python (tools/)
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Редакторы
+.idea/
+.vscode/
+*.swp
+*~
+
+# Логи и локальное окружение
+*.log
+.env
