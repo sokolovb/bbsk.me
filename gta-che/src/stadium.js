@@ -1,12 +1,12 @@
 import * as T from 'three';
 import {K,house} from './kit.js';
-/* Стадион «Металлург»: поле с разметкой, беговая дорожка, три низкие трибуны
+import {rng,mul} from './geo.js';
+/* Стадион «Металлург» зимой: каток на месте поля и дорожки, сугробы, три низкие трибуны
    (западная 3915, восточная 3916, северная дугой 3917) и пристройка ДЮСШ вдоль
    бульвара Доменщиков. Оси стадиона привязаны к полю на карте:
    a — вдоль поля (на север), b — поперёк (на восток). */
 const PCX=-1073.07,PCZ=-520.4,UX=.2302,UZ=-.9731,VX=.9731,VZ=.2302,RY=Math.atan2(VX,UX);
-const AC=5.8,BC=-3.6,FL=50,FW=32.5;            // центр поля, половины длины и ширины
-const TC=[7.1,-3.5],TS=42,RO=42,RI=34.6;      // ось дорожки, прямой участок, внешний и внутренний радиусы
+const TC=[7.1,-3.5],TS=42,ROI=44.4;           // ось катка, прямой участок, радиус (шире старой дорожки 42)
 const MASTS=[[82,30],[82,-37],[-80,30],[-80,-37]];
 const W2=(a,b)=>[PCX+a*UX+b*VX,PCZ+a*UZ+b*VZ];
 const sport=C=>{if(!C.mats.sport)C.mats.sport=new T.MeshLambertMaterial({vertexColors:true});return 'sport'};
@@ -16,7 +16,7 @@ export function onStadiumGround(C,x,z){
   const dx=x-PCX,dz=z-PCZ,a=dx*UX+dz*UZ,b=dx*VX+dz*VZ;
   if(a>101||a<-115||b>70||b<-74)return false;
   const ca=Math.max(TC[0]-TS,Math.min(TC[0]+TS,a));
-  if(Math.hypot(a-ca,b-TC[1])<RO+1.8)return true;
+  if(Math.hypot(a-ca,b-TC[1])<ROI+1.2)return true;
   for(const id of[3915,3916,3917]){
     const p=C.d.bld[id]&&C.d.bld[id][4];if(!p)continue;
     const P=[];for(let i=0;i<p.length;i+=2)P.push([p[i]/10,p[i+1]/10]);
@@ -24,12 +24,12 @@ export function onStadiumGround(C,x,z){
   }
   return false;
 }
-/** Поле, дорожка, разметка, ворота, прожекторные мачты */
+/** Каток вместо беговой дорожки (шире неё), сугробы в центре бывшего поля, прожекторные мачты */
 function field(C){
   const sm=sport(C);
   C.lift(null,()=>{
     const G=C.geo(PCX,PCZ,sm),Pw=p=>W2(p[0],p[1]);
-    // замкнутый контур капсулы дорожки: дуги концов и прямые с шагом ~9 м (чтобы следовать рельефу)
+    // замкнутый контур капсулы катка: дуги концов и прямые с шагом ~9 м (чтобы следовать рельефу)
     const loop=(r,n=20)=>{const P=[],add=p=>{const q=P[P.length-1];if(!q||Math.hypot(q[0]-p[0],q[1]-p[1])>1e-3)P.push(p)};
       for(let i=0;i<=n;i++){const t=-Math.PI/2+i/n*Math.PI;add([TC[0]+TS+r*Math.cos(t),TC[1]+r*Math.sin(t)])}
       for(let a=TC[0]+TS-9;a>TC[0]-TS+4;a-=9)add([a,TC[1]+r]);
@@ -38,43 +38,32 @@ function field(C){
       if(P.length>1&&Math.hypot(P[0][0]-P[P.length-1][0],P[0][1]-P[P.length-1][1])<1e-3)P.pop();
       return P};
     const ring=(A,B,y,cl)=>{for(let i=0;i<A.length;i++){const j=(i+1)%A.length;G.poly([Pw(A[i]),Pw(A[j]),Pw(B[j]),Pw(B[i])],y,cl)}};
-    // газон внутри дорожки, дорожка, линии дорожки
-    G.poly(loop(RI).map(Pw),.12,0x4d8044);
-    ring(loop(RO),loop(RI),.10,0xa9523d);
-    ring(loop(RO+.25),loop(RO),.11,0xd9d6cd);
-    for(let k=1;k<=3;k++){const r=RI+1.85*k;ring(loop(r+.05),loop(r-.05),.14,0xe4dbd0)}
-    // поле полосами
-    const stripes=10,nb=4;
-    G.poly([[AC-FL,BC-FW],[AC+FL,BC-FW],[AC+FL,BC+FW],[AC-FL,BC+FW]].map(Pw),.16,0x4a8641);
-    for(let i=0;i<stripes;i++){const a0=AC-FL+i*(2*FL)/stripes,a1=a0+(2*FL)/stripes,cl=i%2?0x529348:0x478240;
-      for(let j=0;j<nb;j++){const b0=BC-FW+j*(2*FW)/nb,b1=b0+(2*FW)/nb;G.poly([Pw([a0,b0]),Pw([a1,b0]),Pw([a1,b1]),Pw([a0,b1])],.20,cl)}}
-    // белая разметка
-    const LN=0xf1f3ee,Y=.24;
-    const seg=(a0,b0,a1,b1,w,y=Y,cl=LN)=>{const dx=a1-a0,dz=b1-b0,L=Math.hypot(dx,dz)||1,n=Math.max(1,Math.ceil(L/7));for(let i=0;i<n;i++){const s0=i/n,s1=(i+1)/n,x0=a0+dx*s0,z0=b0+dz*s0,x1=a0+dx*s1,z1=b0+dz*s1,ux=-dz/L*w/2,uz=dx/L*w/2;
-      G.poly([W2(x0+ux,z0+uz),W2(x1+ux,z1+uz),W2(x1-ux,z1-uz),W2(x0-ux,z0-uz)],y,cl)}};
-    const arc=(ca,cb,r,w,y=Y,cl=LN)=>{const n=44;for(let i=0;i<n;i++){const t0=i/n*2*Math.PI,t1=(i+1)/n*2*Math.PI,p=(R,t)=>[ca+Math.cos(t)*R,cb+Math.sin(t)*R];
-      G.poly([W2(...p(r+w/2,t0)),W2(...p(r+w/2,t1)),W2(...p(r-w/2,t1)),W2(...p(r-w/2,t0))],y,cl)}};
-    const spot=(a,b)=>{const Q=[];for(let i=0;i<8;i++){const t=i/8*2*Math.PI;Q.push(W2(a+Math.cos(t)*.28,b+Math.sin(t)*.28))}G.poly(Q,Y,LN)};
-    const a0=AC-FL,a1=AC+FL,b0=BC-FW,b1=BC+FW,w=.16;
-    seg(a0,b0,a1,b0,w);seg(a0,b1,a1,b1,w);seg(a0,b0,a0,b1,w);seg(a1,b0,a1,b1,w);
-    seg(AC,b0,AC,b1,w);arc(AC,BC,9.15,w);spot(AC,BC);
-    for(const e of[-1,1]){const aG=AC+e*FL,inn=-e;
-      const pa=aG+inn*16.5,ha=20.16,ga=aG+inn*5.5,gh=9.16;
-      seg(aG,BC-ha,pa,BC-ha,w);seg(aG,BC+ha,pa,BC+ha,w);seg(pa,BC-ha,pa,BC+ha,w);
-      seg(aG,BC-gh,ga,BC-gh,w);seg(aG,BC+gh,ga,BC+gh,w);seg(ga,BC-gh,ga,BC+gh,w);
-      spot(aG+inn*11,BC);
+    // лёд и снежный бортик вокруг
+    G.poly(loop(ROI).map(Pw),.10,0xbcd7e6);
+    ring(loop(ROI+.8),loop(ROI),.13,0xe9eef3);
+    // блестящие пятна на льду
+    for(const[ca,cb,Ra,Rb,cl]of[[-30,-5,20,11,0xc9e0ee],[25,10,18,12,0xd0e4f0],[45,-20,12,9,0xc4dcec],[0,-30,22,8,0xd2e6f1],[-50,15,12,10,0xc9e0ee]]){
+      const P=[];for(let j=0;j<18;j++){const t=j/18*6.28318;P.push(W2(ca+Math.cos(t)*Ra,cb+Math.sin(t)*Rb))}G.poly(P,.11,cl);
     }
-    // ворота
-    const k=new K(C,PCX,PCZ,RY,[PCX,PCZ]),wh=0xf6f7f4,gy=.16;
-    for(const e of[-1,1]){const aG=AC+e*FL,dd=e*2.0;
-      for(const s of[-1,1]){k.box(aG,gy,BC+s*3.66,.14,2.44,.14,wh,{m:'stuc'});k.box(aG+dd,gy,BC+s*3.66,.1,1.72,.1,0xd6d9d8,{m:'stuc'});
-        G.beam(k.p(aG,gy+2.62,BC+s*3.66),k.p(aG+dd,gy+1.72,BC+s*3.66),.07,wh);
-        G.beam(k.p(aG+dd,gy+.05,BC+s*3.66),k.p(aG,gy+.05,BC+s*3.66),.07,wh)}
-      k.box(aG,gy+2.44,BC,.14,.14,7.32+.14,wh,{m:'stuc'});
-      G.beam(k.p(aG+dd,gy+1.72,BC-3.66),k.p(aG+dd,gy+1.72,BC+3.66),.07,wh);
-      G.beam(k.p(aG+dd,gy+.05,BC-3.66),k.p(aG+dd,gy+.05,BC+3.66),.07,wh);
-    }
+    // сугробы в центре поля
+    const drift=(ca,cb,Ra,Rb,h,cl,seed)=>{const r=rng(seed),n=14,rings=4,ph=r()*6.28318;
+      const P=(k,j)=>{const a=j/n*6.28318,f=k/rings,q=1+.18*Math.sin(a*2+ph)+.1*Math.cos(a*3+ph*2),rr=f*q;
+        const[x,z]=W2(ca+Math.cos(a)*Ra*rr,cb+Math.sin(a)*Rb*rr);
+        return[x,.20+h*(1-f*f),z]};
+      const bands=[cl,mul(cl,.985),mul(cl,.96),mul(cl,.93)],c0=P(0,0);
+      for(let j=0;j<n;j++){
+        G.tri(c0,P(1,j+1),P(1,j),bands[0]);
+        for(let k=1;k<rings;k++)G.quad(P(k,j),P(k,j+1),P(k+1,j+1),P(k+1,j),bands[k]);
+      }};
+    let sd=11;
+    for(const[ca,cb,Ra,Rb,h,cl]of[
+      [2,0,12,7.5,1.5,0xf0f4f8],[-22,-12,8,5.5,1.1,0xe8eef5],[28,14,9,6,1.25,0xf2f6f9],
+      [-10,18,7,4.5,.95,0xe6edf4],[18,-18,8.5,5,1.05,0xedf2f7],[-34,14,6,4,.85,0xe9eff5],
+      [40,2,6.5,5,.9,0xf1f5f9],[-30,-22,5.5,4,.75,0xe5ecf3],[8,24,6,3.5,.8,0xeef3f7],
+      [-4,-26,7,4,.85,0xe8eef4],[-18,2,5,3.5,.8,0xf2f5f9],[22,-2,5.5,3.5,.8,0xeaf0f6]
+    ])drift(ca,cb,Ra,Rb,h,cl,sd++);
     // прожекторные мачты по углам территории
+    const k=new K(C,PCX,PCZ,RY,[PCX,PCZ]);
     for(const[a,b]of MASTS){const H=26,q=k.p(a,0,b),dr=Math.atan2(PCX-q[0],PCZ-q[2])-RY;
       k.box(a,0,b,2.2,.5,2.2,0x9ea5aa,{m:'stuc'});
       k.box(a,0,b,1.5,H,1.5,0xbcc2c7,{tw:.3,td:.3,m:'stuc'});
