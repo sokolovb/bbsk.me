@@ -1,6 +1,7 @@
 import {K,E,W,N,S,edge,off,longest,face,streetFace,house,fence,kitMats} from './kit.js';
 import {cv,tex} from './textures.js';
 import {buildLuna,buildKaravan} from './luna.js';
+import {buildCottages} from './cottages.js';
 /* Узнаваемые здания Череповца. Контуры — с карты, облик — по фотографиям.
    LM: номер здания в city.json → функция постройки. Общие дома для них не рисуются. */
 const WH=0xf4f1ea,GD=0xe9bd4e,at=d=>Math.atan2(d[0],d[1]),PI=Math.PI;
@@ -247,4 +248,4 @@ export const gone=new Set([5116]);
 export function buildSights(C){kitMats(C);C.pendWalls=[];const d=C.d;d.sights={};
   for(const i in LM){const o=LM[i],b=d.bld[i];try{C.lift(b.L,()=>o.f(C,b))}catch(e){console.error('здание',i,e)}if(o.n&&!o.poi&&!d.poi[o.n])d.sights[o.n]=(o.at||b.c).map(Math.round)}
   const free=(x,z,r)=>{for(let R=0;R<60;R+=3)for(let a=0;a<6.28;a+=.5){const o={x:x+Math.cos(a)*R,z:z+Math.sin(a)*R,y:0},q=C.nearestRoad(o.x,o.z,60);if(!C.collide(o,r)&&(!q||q.d>q.e.w/2+r)&&C.terrain(o.x,o.z)===0)return[o.x,o.z]}return[x,z]};
-  for(const n in FREE)d.sights[n]=FREE[n](C,free).map(Math.round);for(const w of C.pendWalls)C.addWall(...w)}
+  for(const n in FREE)d.sights[n]=FREE[n](C,free).map(Math.round);buildCottages(C);for(const w of C.pendWalls)C.addWall(...w)}
