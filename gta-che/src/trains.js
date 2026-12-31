@@ -287,14 +287,8 @@ function addSolid(C,cars){
 
 function hitsBuilding(C,x,z,r){
   const o={x,z,y:0};
-  if(C.collide(o,r,false))return true;
-  for(const b of C.model.buildings){
-    if(b.removed||Math.hypot(b.center[0]-x,b.center[1]-z)>80)continue;
-    let k=false;const P=b.footprint;if(!P||!P.length)continue;
-    for(let i=0,j=P.length-1;i<P.length;j=i++)if((P[i][1]>z)!==(P[j][1]>z)&&x<(P[j][0]-P[i][0])*(z-P[i][1])/(P[j][1]-P[i][1])+P[i][0])k=!k;
-    if(k)return true;
-  }
-  return false;
+  if(C.spatial.collide(o,r,false))return true;
+  return C.spatial.inBuilding(x,z);
 }
 
 export function buildTrains(C){

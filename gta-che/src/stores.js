@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {E} from './relief.js';
 import {sign,glow} from './textures.js';
+import {pip} from './spatial.js';
 /** Десять точек «Северный Градус» по районам карты */
 export const STORE_SEEDS=[
   {d:'Центр',x:560,z:-300},
@@ -14,10 +15,9 @@ export const STORE_SEEDS=[
   {d:'Зашекснинский',x:310,z:2360},
   {d:'Зашекснинский',x:-40,z:3460}
 ];
-const pip=(x,z,P)=>{let k=false;for(let i=0,j=P.length-1;i<P.length;j=i++)if((P[i][1]>z)!==(P[j][1]>z)&&x<(P[j][0]-P[i][0])*(z-P[i][1])/(P[j][1]-P[i][1])+P[i][0])k=!k;return k};
 function free(G,x,z,r=.7){
-  const C=G.city;if(C.terrain(x,z)<0||G.inside(x,z))return false;
-  const o={x,z,y:0};if(C.collide(o,r))return false;
+  const C=G.city;if(C.terrain(x,z)<0||C.spatial.contains(x,z))return false;
+  const o={x,z,y:0};if(C.spatial.collide(o,r))return false;
   const n=C.nearestRoad(x,z,22);if(n&&n.d<n.e.w/2+.55)return false;
   return true;
 }
@@ -28,7 +28,7 @@ function kioskFits(G,mx,mz,nx,nz){
   const C=G.city,E=[...C.near(C.dcell,mx,mz,24),...C.near(C.pcell,mx,mz,24)];
   for(const u of[-2.1,-.7,.7,2.1])for(const v of[-.2,-1.05,-1.9]){
     const x=mx+nz*u+nx*v,z=mz-nx*u+nz*v;
-    if(C.terrain(x,z)<0||G.inside(x,z)||C.collide({x,z,y:0},.95))return false;
+    if(C.terrain(x,z)<0||C.spatial.contains(x,z)||C.spatial.collide({x,z,y:0},.95))return false;
     for(const e of E)if(C.edgeDist(e,x,z)[0]<e.w/2+.8)return false;
   }
   return true;

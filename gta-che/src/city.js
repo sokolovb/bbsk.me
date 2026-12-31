@@ -9,10 +9,11 @@ import {Trees} from './trees.js';
 import {Street,signAtlas} from './street.js';
 import {MapModel} from './map-model.js';
 import {FH,BW} from './style.js';
+import {CitySpatial,WATER} from './spatial.js';
 import {E,initRelief,bend} from './relief.js';
 import {buildTrains} from './trains.js';
 const ABS=()=>0;
-export const CH=240,WATER=-1.7;
+export const CH=240; export {WATER};
 const COLD=new T.Color(0x8fc4ff),WARM=new T.Color(0xffffff);
 const EC=16,SC=32,XC=64;
 export class City{
@@ -20,7 +21,7 @@ export class City{
   async load(url,prog=()=>{}){
     const d=this.d=await(await fetch(url)).json();const tick=async(p,s)=>{prog(p,s);await new Promise(r=>setTimeout(r,15))};
     let archRows=[];try{const A=await(await fetch(url.replace(/city\.json(?:\?.*)?$/,'arches.json'))).json();archRows=A.a||[]}catch{archRows=[]}
-    this.model=new MapModel(d,archRows);
+    this.model=new MapModel(d,archRows);this.spatial=new CitySpatial(this);
     [this.x0,this.z0,this.x1,this.z1]=d.b;this.nx=Math.ceil((this.x1-this.x0)/CH);this.nz=Math.ceil((this.z1-this.z0)/CH);
     await tick(.15,'Замораживаем Шексну');this.initTerrain();initRelief(d,this.x0,this.z0,this.nx,this.nz);
     this.V=d.v;this.ways=this.model.roads;this.names=d.names;this.initGraph();
@@ -65,28 +66,11 @@ export class City{
   edgeDist(e,x,z){const ax=this.vx(e.a),az=this.vz(e.a),dx=this.vx(e.b)-ax,dz=this.vz(e.b)-az,t=clamp(((x-ax)*dx+(z-az)*dz)/(e.L*e.L),0,1);return[Math.hypot(ax+dx*t-x,az+dz*t-z),t]}
   nearestRoad(x,z,R=200){let best=null,bd=1e9,bt=0;for(const e of this.near(this.dcell,x,z,R)){const[d,t]=this.edgeDist(e,x,z);if(d<bd){bd=d;best=e;bt=t}}return best&&{e:best,d:bd,t:bt}}
   streetAt(x,z){let b='',bd=60;for(const e of this.near(this.dcell,x,z,64)){if(!e.nm)continue;const d=this.edgeDist(e,x,z)[0]-e.w/2;if(d<bd){bd=d;b=this.names[e.nm]}}return b}
-  /** Высота опоры под точкой при текущей высоте y */
-  ground(x,z,y=0){let best=this.terrain(x,z);this.onDeck=false;this.onIce=best<=WATER;if(this.onIce)best=WATER;let cap=-99;const c=this.spec.get(Math.floor(x/SC)*4096+Math.floor(z/SC));if(c)for(const e of c){const dx=e.bx-e.ax,dz=e.bz-e.az,L2=dx*dx+dz*dz,t0=((x-e.ax)*dx+(z-e.az)*dz)/L2,t=clamp(t0,0,1),ox=e.ax+dx*t-x,oz=e.az+dz*t-z;if(ox*ox+oz*oz>e.hw*e.hw)continue;const h=this.relH(e,x,z,t);if(h>y+1.1)continue;if(t0<0||t0>1){if(h>cap)cap=h}else if(h>best){best=h;this.onDeck=true;this.onIce=false}}if(cap>best+(this.onDeck?1.5:0)){best=cap;this.onDeck=true;this.onIce=false}return best}
-  /** насыпь преграждает путь на уровне y */
-  bank(x,z,y){const c=this.spec.get(Math.floor(x/SC)*4096+Math.floor(z/SC));if(c)for(const e of c){if(e.br)continue;const dx=e.bx-e.ax,dz=e.bz-e.az,t=clamp(((x-e.ax)*dx+(z-e.az)*dz)/(dx*dx+dz*dz),0,1);if(Math.hypot(e.ax+dx*t-x,e.az+dz*t-z)<e.hw&&this.relH(e,x,z,t)>y+1.1)return true}return false}
-  /** Перемещение с учётом ограждений мостов и насыпей. o: {x,z,y} */
-  step(o,nx,nz){const m=12;nx=clamp(nx,this.x0+m,this.x1-m);nz=clamp(nz,this.z0+m,this.z1-m);const g0=this.ground(o.x,o.z,o.y),deck=this.onDeck&&g0>1.4;
-    const ok=(x,z)=>{const g=this.ground(x,z,o.y);if(deck&&g<g0-1&&o.y<g0+1.3)return false;return g>.9||!this.bank(x,z,o.y)};
-    if(ok(nx,nz)){o.x=nx;o.z=nz;return true}if(ok(nx,o.z))o.x=nx;else if(ok(o.x,nz))o.z=nz;return false}
   // ---------- столкновения со зданиями
   addWall(ax,az,bx,bz,h,y=-9){const s=[ax,az,bx,bz,h,y],n=Math.ceil(Math.hypot(bx-ax,bz-az)/6)+1;let last=-1;for(let i=0;i<=n;i++){const x=ax+(bx-ax)*i/n,z=az+(bz-az)*i/n;const k=Math.floor(x/EC)*8192+Math.floor(z/EC);if(k===last)continue;last=k;let c=this.walls.get(k);if(!c)this.walls.set(k,c=[]);if(!c.includes(s))c.push(s)}}
   addCyl(x,z,r){const k=Math.floor(x/EC)*8192+Math.floor(z/EC);let c=this.cyls.get(k);if(!c)this.cyls.set(k,c=[]);c.push([x,z,r])}
-  /** Выталкивает круг; возвращает нормаль контакта или null */
-  collide(o,r,trees=true){let hit=null;const i0=Math.floor((o.x-r)/EC),i1=Math.floor((o.x+r)/EC),j0=Math.floor((o.z-r)/EC),j1=Math.floor((o.z+r)/EC);
-    for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++){const k=i*8192+j,c=this.walls.get(k);
-      if(c)for(const s of c){if(o.y>s[4]-.3||o.y+1.5<s[5])continue;const dx=s[2]-s[0],dz=s[3]-s[1],t=clamp(((o.x-s[0])*dx+(o.z-s[1])*dz)/(dx*dx+dz*dz),0,1),ex=o.x-s[0]-dx*t,ez=o.z-s[1]-dz*t,d=Math.hypot(ex,ez);if(d<r&&d>1e-6){o.x+=ex/d*(r-d);o.z+=ez/d*(r-d);hit=[ex/d,ez/d]}}
-      const q=trees&&this.cyls.get(k);if(q&&o.y<4)for(const s of q){const ex=o.x-s[0],ez=o.z-s[1],d=Math.hypot(ex,ez),R=r+s[2];if(d<R&&d>1e-6){o.x+=ex/d*(R-d);o.z+=ez/d*(R-d);hit=[ex/d,ez/d]}}}
-    return hit}
-  /** Луч по стенам: доля пути до преграды 0..1 */
-  ray(ax,ay,az,bx,by,bz){let best=1;const dx=bx-ax,dz=bz-az,L=Math.hypot(dx,dz),n=Math.ceil(L/8)+1,seen=new Set;
-    for(let i=0;i<=n;i++){const t=i/n;if(t-8/(L+.01)>best)break;const ci=Math.floor((ax+dx*t)/EC),cj=Math.floor((az+dz*t)/EC);for(let u=-1;u<=1;u++)for(let v=-1;v<=1;v++){const k=(ci+u)*8192+cj+v;if(seen.has(k))continue;seen.add(k);const c=this.walls.get(k);if(!c)continue;
-      for(const s of c){const ex=s[2]-s[0],ez=s[3]-s[1],D=dx*ez-dz*ex;if(Math.abs(D)<1e-9)continue;const px=s[0]-ax,pz=s[1]-az,q=(px*ez-pz*ex)/D,w=(px*dz-pz*dx)/D;if(q>0&&q<best&&w>=0&&w<=1){const y=ay+(by-ay)*q;if(y<s[4]&&y>s[5])best=q}}}}
-    return best}
+  collide(o,r,trees=true){return this.spatial.collide(o,r,trees)}
+
   // ---------- материалы
   makeMats(){const L=o=>new T.MeshLambertMaterial(o);const m=this.mats;this.lit=[];
     for(let i=0;i<8;i++){const f=X.facade(i);m['f'+i]=this.aoWall(L({map:f.map,emissiveMap:f.emissiveMap,emissive:0xffffff,emissiveIntensity:0,vertexColors:true,normalMap:f.normalMap,normalScale:new T.Vector2(.9,.9),specularMap:f.specularMap,reflectivity:.55,combine:T.MixOperation}));this.lit.push(m['f'+i])}
