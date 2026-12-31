@@ -2,7 +2,7 @@ import {E} from './relief.js';
 import {rnd,pick,clamp,lerp,angd} from './geo.js';
 import {Car,SPEC} from './cars.js';
 import {Person,COP,PEDS} from './people.js';
-import {skateAt,SKATE_R,STAD} from './stadium.js';
+
 const VC=[15,13,11,9],TYPES=['yagorba','yagorba','yagorba','sheksna','sheksna','sheksna','hatch','hatch','les','marsh','marsh','truck','gt'];
 export class AI{
   constructor(G){this.G=G;this.C=G.city;this.ts=0;this.ps=0;this.parkT=0;this.trams=[]}
@@ -22,19 +22,18 @@ export class AI{
   // ---------- основной шаг
   update(dt){const G=this.G,p=G.pos;this.ts-=dt;this.ps-=dt;this.parkT-=dt;
     let nt=0,np=0,nc=0,nk=0,cf=0;for(const c of G.cars){if(c===G.player.car||c.s.tram)continue;const d=Math.hypot(c.x-p.x,c.z-p.z);if(c.parked){nk++;if(d>230&&c!==G.lastCar)c.rm=1}else if(c.chase){nc++;if(d>380||(c.wreck&&d>120)||(!G.stars&&d>150))c.rm=1}else{nt++;if(d>330||(c.wreck&&d>140)||(c.off&&d>160&&c!==G.lastCar))c.rm=1}}
-    for(const q of G.peds){const d=Math.hypot(q.x-p.x,q.z-p.z);if(q.skate){if(d>175)q.rm=1}else if(q.cop){cf++;if(d>150)q.rm=1}else{np++;if(d>135||(q.dead&&q.deadT>25))q.rm=1}}
+    for(const q of G.peds){const d=Math.hypot(q.x-p.x,q.z-p.z);if(q.behavior){if(d>175)q.rm=1}else if(q.cop){cf++;if(d>150)q.rm=1}else{np++;if(d>135||(q.dead&&q.deadT>25))q.rm=1}}
     if(this.ts<0&&nt<G.q.cars){this.ts=.12;const q=this.spawnEdge(this.C.dcell,70,290,6);if(q){const pol=Math.random()<.06,c=this.addCar(pol?'police':pick(TYPES),...q,Math.random()*2|0);if(c&&pol){c.cop=true;c.crew=2}}}
     if(this.parkT<0&&nk<G.q.parked){this.parkT=.15;this.spawnParked()}
     if(this.ps<0&&np<G.q.peds){this.ps=.1;const q=this.spawnEdge(this.C.pcell,28,115,4);if(q){const[e,s]=q,m=new Person(G.scene);m.pe=e;m.side=pick([-1,1]);const t=this.ppt(m,e,s);m.x=t[0];m.z=t[1];m.y=this.C.eh(e,s/e.L);if(this.C.collide(m,.35)||this.C.terrain(m.x,m.z)<-.3&&m.y<.1){m.remove()}else{m.h=this.dir(e);m.v0=rnd(1.1,1.7);m.brave=Math.random()<.14;G.peds.push(m)}}}
     // конькобежцы на катке стадиона «Металлург»
-    {const ns=G.peds.reduce((n,q)=>n+(q.skate?1:0),0);this.skT=(this.skT??0)-dt;
-      if(this.skT<0&&Math.hypot(p.x-STAD[0],p.z-STAD[1])<230){this.skT=.3;const NSK=Math.round(G.q.peds*.4);
-        if(ns<NSK){const m=new Person(G.scene),r=pick(SKATE_R),dr=Math.random()<.5?1:-1,k={s:rnd(4*42+2*Math.PI*r),r,dir:dr,v:rnd(3.4,5.8),t:rnd(9),p0:rnd(6.28)};
-          m.skate=true;m.sk=k;const q=skateAt(k.s,r);m.x=q[0];m.z=q[1];m.y=0;m.h=Math.atan2(q[2]*dr,q[3]*dr);G.peds.push(m)}}}
+    const skB=this.C.catalog.behavior('skate'),ns=G.peds.reduce((n,q)=>n+(q.behavior?1:0),0);this.skT=(this.skT??0)-dt;
+    if(skB&&this.skT<0&&Math.hypot(p.x-skB.center[0],p.z-skB.center[1])<skB.range){this.skT=skB.interval;const NSK=Math.round(G.q.peds*skB.quota);
+      if(ns<NSK){const m=new Person(G.scene);skB.spawn(m);G.peds.push(m)}}
     const want=[0,1,2,4,5,7][G.stars];if(G.stars&&nc<want&&(this.polT=(this.polT||0)-dt)<0){this.polT=1.6;this.spawnPolice()}
     for(const c of G.cars){if(c===G.player.car)continue;if(c.s.tram){this.tram(c,dt);continue}if(c.driver&&!c.wreck){c.chase&&G.stars?this.police(c,dt):this.drive(c,dt)}else{c.thr=0;c.str=0;c.brk=c.driver?0:.4;c.hb=0}
       if(c.parked&&c.speed<.05&&Math.hypot(c.x-p.x,c.z-p.z)>6&&c.settled){c.pose(dt,this.C.spatial);continue}c.settled=c.t>1;c.physics(dt,this.C.spatial);c.pose(dt,this.C.spatial)}
-    for(const q of G.peds)q.skate?this.skater(q,dt):q.cop?this.copFoot(q,dt):this.ped(q,dt)}
+    for(const q of G.peds)q.behavior?this.runBehavior(q,dt):q.cop?this.copFoot(q,dt):this.ped(q,dt)}
   spawnParked(){const G=this.G,C=this.C,p=G.pos;for(let k=0;k<6;k++){const a=rnd(6.28),r=rnd(35,200),x=p.x+Math.sin(a)*r,z=p.z+Math.cos(a)*r,W=[];for(const e of C.near(this.C.pcell,x,z,24))if((e.c===4||e.c===3)&&e.L>9)W.push(e);if(!W.length)continue;const e=pick(W),s=rnd(3,e.L-3),sd=pick([-1,1]),h=this.dir(e),o=sd*(e.w/2+(e.c===4?1.1:-1)),X=lerp(C.vx(e.a),C.vx(e.b),s/e.L)-Math.cos(h)*o,Z=lerp(C.vz(e.a),C.vz(e.b),s/e.L)+Math.sin(h)*o;const y=C.vh(e.a);if(y>.3||!this.clear(X,Z,6)||C.terrain(X,Z)<0)continue;const t={x:X,z:Z,y};if(C.collide(t,2.4))continue;if(Math.hypot(X-p.x,Z-p.z)<70&&Math.abs(angd(G.cam.yaw,Math.atan2(X-p.x,Z-p.z)))<.8)continue;const c=new Car(G.scene,pick(TYPES));c.x=X;c.z=Z;c.y=y;c.h=h+(sd<0?Math.PI:0);c.parked=true;G.addCar(c);return}}
   // ---------- водитель
   drive(c,dt){const G=this.G,C=this.C;if(!c.ed){const n=C.nearestRoad(c.x,c.z,80);if(!n){c.thr=0;c.brk=1;return}c.ed=n.e;c.nx=[]}if(!c.nx)c.nx=[];
@@ -69,9 +68,7 @@ export class AI{
     else if(m.flee>0){m.flee-=dt;const t=m.threat||p;const a=Math.atan2(m.x-t.x,m.z-t.z)+(m.fa||(m.fa=rnd(-.7,.7)));tx=m.x+Math.sin(a)*6;tz=m.z+Math.cos(a)*6;v=5.4;if(m.flee<=0){m.fa=0;const L=C.near(C.pcell,m.x,m.z,40);let b=null,bd=1e9;for(const e of L){const d=C.edgeDist(e,m.x,m.z)[0];if(d<bd){bd=d;b=e}}m.pe=b||m.pe}}
     else{const e=m.pe;const E=this.ppt(m,e,e.L);tx=E[0];tz=E[1];if(Math.hypot(tx-m.x,tz-m.z)<.9){const o=(C.pout[e.b]||[]).filter(n=>n.b!==e.a);m.pe=o.length?pick(o):(C.pout[e.b]||[e]).find(n=>n.b===e.a)||e}}
     const a=Math.atan2(tx-m.x,tz-m.z);m.h+=angd(m.h,a)*Math.min(1,dt*7);m.sp+=(v-m.sp)*Math.min(1,dt*6);this.move(m,Math.sin(m.h)*m.sp*dt,Math.cos(m.h)*m.sp*dt,dt);if(m.hitw){m.hw=(m.hw||0)+dt;if(m.hw>1.2){m.hw=0;m.fa=rnd(-2.4,2.4);if(!m.flee){m.side*=-1;const o=C.pout[m.pe.a];m.pe=(o&&pick(o))||m.pe}}}m.animate(dt)}
-  skater(m,dt){const k=m.sk;if(m.dead||m.stun>0){if(m.dead){m.deadT=(m.deadT||0)+dt;if(m.deadT>20)m.rm=1}else m.stun-=dt;m.sp=0;this.slide(m,dt);m.animate(dt);return}
-    k.t+=dt;const v=k.v*(1+.2*Math.sin(k.t*.6+k.p0));k.s+=v*k.dir*dt;const q=skateAt(k.s,k.r);m.x=q[0];m.z=q[1];m.y=0;
-    const tx=q[2]*k.dir,tz=q[3]*k.dir,a=Math.atan2(tx,tz);m.h+=angd(m.h,a)*Math.min(1,dt*5);m.sp=v;m.vx=tx*v;m.vz=tz*v;m.animate(dt)}
+  runBehavior(m,dt){const b=this.C.catalog.behavior(m.behavior);if(b)b.step(m,dt,{slide:mm=>this.slide(mm,dt)})}
   slide(m,dt){if(Math.abs(m.kx)+Math.abs(m.kz)>.05){this.move(m,m.kx*dt,m.kz*dt,dt);const k=Math.exp(-dt*3.4);m.kx*=k;m.kz*=k}else this.move(m,0,0,dt)}
   move(m,dx,dz,dt){const C=this.C,S=C.spatial;S.step(m,m.x+dx,m.z+dz);m.hitw=!!S.collide(m,.32);const g=S.ground(m.x,m.z,m.y).height;m.vy-=19*dt;m.y+=m.vy*dt;if(m.y<=g||(m.vy<=0&&m.y-g<.3)){m.y=g;m.vy=0;m.air=false}else m.air=m.y-g>.35;
     m.swim=false;if(g<-2.6&&m.y<-2.7+.05){m.y=-2.7;m.vy=0;m.swim=!m.dead;m.air=false}}

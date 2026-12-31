@@ -54,4 +54,4 @@ export function buildLadya(C){const o=ring(C,3417,-1044);if(!o){console.error('�
     const g=F.build(),tx=cloth(),me=new T.Mesh(g,new T.MeshLambertMaterial({map:tx,side:T.DoubleSide,alphaTest:.5}));me.castShadow=true;me.matrixAutoUpdate=false;C.chunk(x,z).g.add(me)});
   // клумбу не переехать; стены корпуса держат пули и камеру
   for(let i=0;i<20;i++){const a=i*.31416,b=a+.31416;C.addWall(x+Math.sin(a)*7.3,z+Math.cos(a)*7.3,x+Math.sin(b)*7.3,z+Math.cos(b)*7.3,1.1)}const H=[];for(let i=0;i<12;i++){const a=i/12*6.283,p=P(Math.cos(a)*LEN*.96,Math.sin(a)*HW*.95,0);H.push(p)}H.forEach((a,i)=>{const b=H[(i+1)%12];C.addWall(a[0],a[2],b[0],b[2],3)});
-  C.sights['Травяная ладья']=[Math.round(x),Math.round(z)]}
+  return[x,z]}

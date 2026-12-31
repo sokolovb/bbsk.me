@@ -22,13 +22,13 @@ export class Person{
   r(n,x,y=0,z=0,k=14){const c=this.cur[n]||(this.cur[n]=[0,0,0]),a=this.k*k>1?1:this.k*k;c[0]+=(x-c[0])*a;c[1]+=(y-c[1])*a;c[2]+=(z-c[2])*a;this.b[n].rotation.set(c[0],c[1],c[2])}
   /** Поза по состоянию */
   animate(dt){this.k=dt;const s=this.sp,run=clamp((s-2.2)/3,0,1);this.ph+=dt*(s<.1?0:lerp(5.6,11.5,run)*clamp(s/lerp(1.6,5.6,run),.6,1.35));const p=this.ph,a=clamp(s/1.5,0,1)*lerp(.55,1,run);this.t=(this.t||0)+dt;
-    const m=this.mesh;let bob=Math.abs(Math.cos(p))*.045*a,hipy=.94;if(this.skate){bob=0;hipy=.9}this.recoil=Math.max(0,this.recoil-dt*7);
+    const m=this.mesh;let bob=Math.abs(Math.cos(p))*.045*a,hipy=.94;if((this.anim==='skate')){bob=0;hipy=.9}this.recoil=Math.max(0,this.recoil-dt*7);
     if(this.dead||this.stun>0){this.fall=Math.min(1,this.fall+dt*2.6);this.r('legL',-.25,0,.18);this.r('legR',.1,0,-.2);this.r('shinL',.7);this.r('shinR',.25);this.r('armL',-.5,0,1.1);this.r('armR',-.2,0,-1.3);this.r('foreL',-.6);this.r('foreR',-.4);this.r('spine',.05);this.r('head',.1,.4)}
     else{this.fall=Math.max(0,this.fall-dt*2.2);
       if(this.sit){this.r('legL',-1.45,0,.1);this.r('legR',-1.45,0,-.1);this.r('shinL',1.25);this.r('shinR',1.25);this.r('armL',-.95);this.r('armR',-.95);this.r('foreL',-.4);this.r('foreR',-.4);this.r('spine',-.08);this.r('head',.05)}
       else if(this.swim){this.r('legL',.2+Math.sin(p*1.4)*.4);this.r('legR',.2-Math.sin(p*1.4)*.4);this.r('shinL',.3);this.r('shinR',.3);const q=this.t*4;this.r('armL',-2-Math.sin(q),0,.3);this.r('armR',-2+Math.sin(q),0,-.3);this.r('foreL',-.3);this.r('foreR',-.3);this.r('spine',.4);this.r('head',-.5)}
       else if(this.air){this.r('legL',-.7);this.r('legR',.25);this.r('shinL',.9);this.r('shinR',.7);this.r('armL',-.6,0,.5);this.r('armR',-.6,0,-.5);this.r('foreL',-.7);this.r('foreR',-.7);this.r('spine',.12)}
-      else if(this.skate){const S=Math.sin(p),C=Math.cos(p);this.r('legL',-.34+.2*S,0,.12);this.r('legR',-.34-.2*S,0,-.12);this.r('shinL',.38+.25*Math.max(0,C),0,0,16);this.r('shinR',.38+.25*Math.max(0,-C),0,0,16);this.r('spine',.26,.08*S,0);this.r('head',-.16,.1*S);this.r('armL',-.18-.14*S,0,.8+.12*C);this.r('armR',-.18+.14*S,0,-.8+.12*C);this.r('foreL',-.42,0,.15);this.r('foreR',-.42,0,-.15)}
+      else if((this.anim==='skate')){const S=Math.sin(p),C=Math.cos(p);this.r('legL',-.34+.2*S,0,.12);this.r('legR',-.34-.2*S,0,-.12);this.r('shinL',.38+.25*Math.max(0,C),0,0,16);this.r('shinR',.38+.25*Math.max(0,-C),0,0,16);this.r('spine',.26,.08*S,0);this.r('head',-.16,.1*S);this.r('armL',-.18-.14*S,0,.8+.12*C);this.r('armR',-.18+.14*S,0,-.8+.12*C);this.r('foreL',-.42,0,.15);this.r('foreR',-.42,0,-.15)}
       else{const S=Math.sin(p),K=.62+run*.32;this.r('legL',-S*K*a,0,0,22);this.r('legR',S*K*a,0,0,22);this.r('shinL',clamp(Math.cos(p),0,1)*(.75+run*.85)*a+.04,0,0,22);this.r('shinR',clamp(-Math.cos(p),0,1)*(.75+run*.85)*a+.04,0,0,22);
         const ab=run*1.15+.12;this.r('spine',run*.2+Math.sin(this.t*1.7)*.012,S*.12*a);this.r('head',-run*.12,(this.look||0));
         this.r('armL',S*.62*a,0,.07);this.r('foreL',-ab);this.r('armR',-S*.62*a,0,-.07);this.r('foreR',-ab)}

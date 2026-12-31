@@ -13,6 +13,7 @@ export const cottage=new Set([
   3598,3681,4357,4358,5121
 ]);
 
+export const COTTAGE_H=6.55;
 const SIDE=[0xc5d5dc,0xb7ccd6,0xd2dee4,0xaec6d1,0xc9d6dc,0xbfd0d4,0xd5e0e4];
 const ROOF=0x3a3e44,ROOF2=0x32363c,SNOW=0xe7eef3,TRIM=0xf4f1ea,PLINTH=0xcfc6b8;
 const BRICK=0x8d4a3c,STONE=0x8f5348,IRON=0x1c1e22,CAP=0x2a2826;
@@ -201,7 +202,7 @@ function yardTrees(C,b,q){
 function one(C,bi){
   const b=C.model.buildings[bi];if(!b||b.footprint.length<3)return;
   const q=rng(bi*17+3), col=SIDE[q()*SIDE.length|0], face=roadFace(C,b);
-  const H=6.55, opt={garage:q()<.55, balcony:q()<.5, glass:q()<.45};
+  const H=COTTAGE_H, opt={garage:q()<.55, balcony:q()<.5, glass:q()<.45};
   const roof=q()<.5?ROOF:ROOF2, solid=q()<.34;
   const o=obb(b.footprint);
   C.lift(b.level,()=>{

@@ -1,7 +1,7 @@
-import {K,E,W,N,S,edge,off,longest,face,streetFace,house,fence,kitMats} from './kit.js';
+import {K,E,W,N,S,edge,off,longest,face,streetFace,house,fence} from './kit.js';
 import {cv,tex} from './textures.js';
 import {buildLuna,buildKaravan} from './luna.js';
-import {buildCottages} from './cottages.js';
+
 import {buildStadium} from './stadium.js';
 /* Узнаваемые здания Череповца. Контуры — с карты, облик — по фотографиям.
    LM: номер здания в city.json → функция постройки. Общие дома для них не рисуются. */
@@ -12,7 +12,7 @@ const door=(k,a,w,h,tint,can)=>{k.box(a,0,.7,w+1,.3,1.5,0xa8a49c);k.win(a,.3,w,h
 function drum(k,a,b,R,y0,y1,o){const n=o.n||8,rot=-PI/n;k.rev(a,y0,b,[[R,0],[R,y1-y0]],n,o.col||WH,{rot,m:'stuc',smooth:n>12});k.rev(a,y1-.35,b,[[R,0],[R*1.1,.12],[R*1.1,.4],[R,.42]],n,WH,{rot});k.rev(a,y0,b,[[R*1.06,0],[R*1.06,.5],[R,.55]],n,WH,{rot});
   const m=o.win||n,ap=n>12?R:R*Math.cos(PI/n);for(let i=0;i<m;i++){const q=k.sub(a,b,i/m*2*PI).sub(0,ap-(n>12?.06:0));q.win(0,y0+(y1-y0)*.2,R*(o.ww||.36),(y1-y0)*.62,'fan',{fr:.16,d:n>12?.18:.1,lit:.8});if(n===8)for(const s of[-1,1])q.plate(s*R*.34,y0+.5,R*.09,y1-y0-.8,.08,WH)}
   const cr=R*(o.over||1.13);k.dome(a,y1+.05,b,cr,o.dh,o.dc,'dome',24,R*.14);let y=y1+o.dh;if(o.neck){k.rev(a,y-.15,b,[[R*.17,0],[R*.17,o.neck]],10,o.nc||WH,{smooth:1});y+=o.neck-.2}y=o.ball?(k.rev(a,y,b,[[.02,0],[o.on,o.on*.8],[o.on*.9,o.on*1.4],[.02,o.on*2]],10,GD,{smooth:1,m:'gold'}),y+o.on*1.9):k.onion(a,y,b,o.on,o.oc??GD,o.om||'gold');k.cross(a,y-.1,b,o.cr||1)}
-const LM={
+export const LM={
   2897:{n:'Магазин «Луна»',f:buildLuna},
   2896:{h:3.6,f:buildKaravan},
   // ---------- храмы
@@ -241,7 +241,7 @@ const LM={
     const e=edge(b.footprint,longest(b.footprint)),k=new K(C,e.c[0],e.c[1],Math.atan2(e.nx,e.nz),b.center),c=e.L/2,w=12;k.plate(c,0,w,13.8,1.4,br,'brick');for(const s of[-1,1]){k.plate(c+s*(w/2-.7),0,1.4,14.6,1.9,hi,'brick');k.box(c+s*(w/2-.7),14.6,1,1.7,.5,1.7,hi)}for(const y of[4.6,8.7])k.plate(c,y,w,.35,1.65,hi);
     k.ring(c,13.8,.02,4.4,.6,.8,br,20);k.ring(c,13.8,4,4.8,.5,1.15,hi,20);k.ring(c,13.8,3.1,3.4,1.2,.4,hi,20);k.disc(c,14.9,.8,1.45,0x2a3036,18);k.ring(c,14.9,.8,1.05,1.4,.2,hi,18,0,2*PI);k.box(c,18.4,1,2.2,.9,1.3,hi);for(const a of[-3.2,0,3.2]){k.win(c+a,9.4,2.1,3.7,'arch',{b:1.4,fr:.3,fc:0xc9b8a6});k.win(c+a,5.5,1.5,2.4,'rect',{b:1.4,fr:.2,fc:0xb9a898});if(a)k.win(c+a,1.7,1.5,2.2,'rect',{b:1.4,fr:.18,fc:hi})}door(k.sub(c,1.42),0,2,3.2,0x4a3028,0x2e2b2a)}}
 };
-const FREE={'Водонапорная башня на Ленина':(C,free)=>{let[x,z]=[96,-424];const f=free(x,z,6);[x,z]=f;const k=new K(C,x,z,at(N)),br=0xa04a30,rot=PI/8;k.rev(0,0,0,[[5,0],[5,.5],[4.9,1.4]],8,0x9a8f84,{rot});k.rev(0,1.4,0,[[4.7,0],[4.2,10.2]],8,br,{rot,m:'brick'});k.rev(0,11.6,0,[[4.2,0],[5,1.6],[5,2]],8,0xb5624a,{rot,m:'brick'});k.rev(0,13.6,0,[[5,0],[5.35,.1],[5.35,1.1],[4.2,1.15]],8,WH,{rot});
+export const FREE={'Водонапорная башня на Ленина':(C,free)=>{let[x,z]=[96,-424];const f=free(x,z,6);[x,z]=f;const k=new K(C,x,z,at(N)),br=0xa04a30,rot=PI/8;k.rev(0,0,0,[[5,0],[5,.5],[4.9,1.4]],8,0x9a8f84,{rot});k.rev(0,1.4,0,[[4.7,0],[4.2,10.2]],8,br,{rot,m:'brick'});k.rev(0,11.6,0,[[4.2,0],[5,1.6],[5,2]],8,0xb5624a,{rot,m:'brick'});k.rev(0,13.6,0,[[5,0],[5.35,.1],[5.35,1.1],[4.2,1.15]],8,WH,{rot});
     k.rev(0,14.7,0,[[4,0],[4,2.4]],8,0x39434c,{rot});k.rev(0,17.1,0,[[4.6,0],[4.6,.3],[.3,1.9]],8,0x7a3a30,{rot,m:'dome'});for(let i=0;i<8;i++){const q=k.sub(0,0,i*PI/4),t=q.sub(0,3.72);for(const s of[-.78,.78])t.win(s,14.9,1.45,2.1,'grid',{fr:0,lit:.9});for(let j=0;j<5;j++)q.sub((j-2)*.72,4.1).box(0,11.6,.1,.3,1.5,.9,0xa8543c);if(!(i%2)){const u=q.sub(0,4.15);u.archPlate(0,3.6,1.5,6.4,.24,WH);u.win(0,3.8,1.05,5.9,'fan',{b:.24,fr:0,lit:.9});q.sub(0,4.4).win(0,1.4,.8,.8,'rect',{fr:.1})}}
     const d=k.sub(0,0,PI/4).sub(0,4.5);d.box(0,0,.5,2.2,2.7,1.4,0x33373a);d.win(0,.2,1.2,2.2,'door',{b:1.2,tint:0x6a5a50,fr:.1,lit:0});k.box(0,19,0,.08,2.4,.08,0xd8dadc);k.box(.7,20.6,0,1.3,.7,.04,0x4a7fd0);C.addCyl(x,z,4.9);return[x,z]}};
 export const own=new Set(Object.keys(LM).map(Number));
@@ -249,7 +249,3 @@ export const own=new Set(Object.keys(LM).map(Number));
 export const height=bi=>LM[bi]?.h;
 /** Дома с карты, которых в игре нет. 5116: безликая двухэтажка вплотную к Воскресенскому собору */
 export const gone=new Set([5116]);
-export function buildSights(C){kitMats(C);C.pendWalls=[];const d=C.d;C.sights={};
-  for(const i in LM){const o=LM[i],b=C.model.buildings[i];try{C.lift(b.level,()=>o.f(C,b))}catch(e){console.error('здание',i,e)}if(o.n&&!o.poi&&!d.poi[o.n])C.sights[o.n]=(o.at||b.center).map(Math.round)}
-  const free=(x,z,r)=>{for(let R=0;R<60;R+=3)for(let a=0;a<6.28;a+=.5){const o={x:x+Math.cos(a)*R,z:z+Math.sin(a)*R,y:0},q=C.nearestRoad(o.x,o.z,60);if(!C.collide(o,r)&&(!q||q.d>q.e.w/2+r)&&C.terrain(o.x,o.z)===0)return[o.x,o.z]}return[x,z]};
-  for(const n in FREE)C.sights[n]=FREE[n](C,free).map(Math.round);buildCottages(C);for(const w of C.pendWalls)C.addWall(...w)}

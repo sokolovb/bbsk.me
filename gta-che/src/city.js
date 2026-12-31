@@ -1,9 +1,8 @@
 import * as T from 'three';
 import {Geo,rng,col,mul,clamp,lerp,angd} from './geo.js';
 import * as X from './textures.js';
-import {buildLandmarks} from './landmarks.js';
-import {own,gone,height} from './buildings.js';
-import {cottage} from './cottages.js';
+import {createCatalog} from './catalog.js';
+import {gone} from './buildings.js';
 import {edgeGaps,inCorridor,nearMouth,snapArch} from './arches.js';
 import {Trees} from './trees.js';
 import {Street,signAtlas} from './street.js';
@@ -17,11 +16,11 @@ export const CH=240; export {WATER};
 const COLD=new T.Color(0x8fc4ff),WARM=new T.Color(0xffffff);
 const EC=16,SC=32,XC=64;
 export class City{
-  constructor(scene){this.scene=scene;this.mats={};this.night={value:0};this.street=new Street(this);this.detR=130;this.sights={}}
+  constructor(scene){this.scene=scene;this.mats={};this.night={value:0};this.street=new Street(this);this.detR=130;this.sights={};this.catalog=createCatalog()}
   async load(url,prog=()=>{}){
     const d=this.d=await(await fetch(url)).json();const tick=async(p,s)=>{prog(p,s);await new Promise(r=>setTimeout(r,15))};
     let archRows=[];try{const A=await(await fetch(url.replace(/city\.json(?:\?.*)?$/,'arches.json'))).json();archRows=A.a||[]}catch{archRows=[]}
-    this.model=new MapModel(d,archRows);this.spatial=new CitySpatial(this);
+    this.model=new MapModel(d,archRows);this.spatial=new CitySpatial(this);this.catalog.bindModel(this.model);
     [this.x0,this.z0,this.x1,this.z1]=d.b;this.nx=Math.ceil((this.x1-this.x0)/CH);this.nz=Math.ceil((this.z1-this.z0)/CH);
     await tick(.15,'Замораживаем Шексну');this.initTerrain();initRelief(d,this.x0,this.z0,this.nx,this.nz);
     this.V=d.v;this.ways=this.model.roads;this.names=d.names;this.initGraph();
@@ -30,7 +29,7 @@ export class City{
     await tick(.25,'Засыпаем газоны снегом');this.paintGround();this.buildGround();
     await tick(.4,'Кладём асфальт');this.lift(ABS,()=>this.buildRoads());
     await tick(.6,'Возводим пятиэтажки');this.buildBuildings();
-    await tick(.75,'Ставим собор и трубы');buildLandmarks(this);
+    await tick(.75,'Ставим собор и трубы');this.catalog.buildPipeline(this);
     await tick(.85,'Наряжаем ёлки');this.street.stops();this.street.drifts();this.street.newYear();this.flush();this.tr=new Trees(this);this.tr.build(this.renderer);this.buildLamps();this.street.finish();buildTrains(this);this.paintRoadsOnMap();
     await tick(.97,'Прогреваем мотор')}
   chunk(x,z){return this.chunks[clamp((z-this.z0)/CH|0,0,this.nz-1)*this.nx+clamp((x-this.x0)/CH|0,0,this.nx-1)]}
@@ -173,10 +172,10 @@ export class City{
     this.model.buildings.forEach((b,bi)=>{this.lift(b.level,()=>{const st=b.style,fl=b.flags,P=b.footprint,n=P.length,cx=b.center[0],cz=b.center[1];let h=b.height;
       // случайные числа тратим и на убранный дом, и на перестроенные павильоны, чтобы у остальных домов не менялись цвета и вывески
       if(gone.has(bi)||bi===2896||bi===2897){for(let i=0;i<4;i++)r();if(st===1||st===7)for(let i=0;i<n;i++){const a=P[i],c=P[(i+1)%n],L=Math.hypot(c[0]-a[0],c[1]-a[1]);this.street.shop(st,a,c,L,(c[1]-a[1])/L,-(c[0]-a[0])/L,true)}if(gone.has(bi))return}
-      const mine=own.has(bi)||cottage.has(bi),skip=fl||mine;if(fl&&!mine)h=9;const gaps=skip?null:this.archBy.get(bi);if(gaps)for(const arch of gaps)snapArch(arch,P,st,h);const wh=cottage.has(bi)?6.4:h;
+      const mine=this.catalog.owns(bi),skip=fl||mine;if(fl&&!mine)h=9;const gaps=skip?null:this.archBy.get(bi);if(gaps)for(const arch of gaps)snapArch(arch,P,st,h);const wh=this.catalog.wallHeight(bi,h);
       for(let i=0;i<n;i++){const a=P[i],c=P[(i+1)%n];this.addSplitWall(a,c,wh,gaps?edgeGaps(P,i,gaps):null)}this.skirt(b,mine||fl||st===0||st===6?.03:.07,mine?0x8d8a84:0x77726a,gaps);
       if(gaps)for(const arch of gaps)this.drawArch(arch,h);
-      if(cottage.has(bi)){for(let k=0;k<4;k++)r();if(st===1||st===7)for(let i=0;i<n;i++){const a=P[i],c=P[(i+1)%n],L=Math.hypot(c[0]-a[0],c[1]-a[1]);this.street.shop(st,a,c,L,(c[1]-a[1])/L,-(c[0]-a[0])/L,true)}}
+      if(this.catalog.isCottage(bi)){for(let k=0;k<4;k++)r();if(st===1||st===7)for(let i=0;i<n;i++){const a=P[i],c=P[(i+1)%n],L=Math.hypot(c[0]-a[0],c[1]-a[1]);this.street.shop(st,a,c,L,(c[1]-a[1])/L,-(c[0]-a[0])/L,true)}}
       if(skip)return;
       const tint=mul(pk(pal[st]),.86+r()*.14),G=this.geo(cx,cz,'f'+st),Q=this.geo(cx,cz,'plain'),floors=Math.max(1,Math.round(h/fh[st])),R=pk(roofc[st]),SN=mul(0xf0f5f9,.94+r()*.06);let long=0,li=0;
       for(let i=0;i<n;i++){const a=P[i],c=P[(i+1)%n],L=Math.hypot(c[0]-a[0],c[1]-a[1]);if(L>long){long=L;li=i}const bays=Math.max(L<1.8?0:1,Math.round(L/bw[st])),u=bays/4||.02,o=(i*3%4)/4,v=floors/4,v0=st===5?1-v:0;const eg=gaps?edgeGaps(P,i,gaps):null;

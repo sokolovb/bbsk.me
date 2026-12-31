@@ -3,7 +3,7 @@ import {E} from './relief.js';
 /** Речной вокзал: двухпалубный дебаркадер (1969–2020) у Соборной горки. Облик и размеры по фотографиям: понтон 65 × 15 м, масштаб снят по «Метеору» у борта.
     Начало высот — нижняя палуба, лёд на 1,7 м ниже */
 const GR=0x23805c,DG=0x186046,WH=0xf3f5f0,RD=0xb5403a,PN=0x9dbfae,PI=Math.PI,U=3.65,WX=26.7,CX=28.4,CB=7,WB=5.2,MX=17.3;
-export function buildRechVokzal(C){const k=new K(C,467,403,.122);C.lift(()=>0,()=>{
+export function buildRechVokzal(C){const k=new K(C,467,403,.122);return C.lift(()=>0,()=>{
   // понтон с привальным брусом, кранцами из покрышек и кнехтами
   k.box(0,-2.7,0,65,2.62,15,0x6b7075);k.box(0,-.45,0,65.3,.3,15.3,0x4a3d33);k.box(0,-.08,0,65,.08,15,0x8d8272);
   for(const s of[-1,1]){const q=k.sub(0,0,s>0?0:PI);for(let a=-30;a<=30;a+=6){if(s<0&&Math.abs(a)<3)continue;q.ring(a,-.95,.24,.5,7.6,.22,0x1b1c1e,12,0,2*PI);q.box(a+2.6,0,7.15,.24,.38,.24,0x33383c);q.box(a+3.1,0,7.15,.24,.38,.24,0x33383c)}}
@@ -67,4 +67,4 @@ export function buildRechVokzal(C){const k=new K(C,467,403,.122);C.lift(()=>0,()
   // борт понтона держит тех, кто на льду; проём под сходни не нужен, они выше
   for(const[a,b,c,d]of[[-32.5,-7.5,32.5,-7.5],[32.5,-7.5,32.5,7.5],[32.5,7.5,-32.5,7.5],[-32.5,7.5,-32.5,-7.5]])w(a,b,c,d,.2);
   for(const s of[-1,1]){const u=s*2.8,v=s*WX;w(u,-WB,v,-WB,9);w(v,-WB,v,WB,9);w(v,WB,u,WB,9);w(u,WB,u,-WB,3.2)}for(const s of[-1,1])w(-2.8,s*WB,2.8,s*WB,9,U-.2);
-  const o=k.p(0,0,-10);C.sights['Речной вокзал']=[Math.round(o[0]),Math.round(o[2])];C.rv=k})}
+  const o=k.p(0,0,-10);C.rv=k;return[o[0],o[2]]})}

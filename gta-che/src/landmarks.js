@@ -2,9 +2,7 @@ import * as T from 'three';
 import {Geo,lerp,mul} from './geo.js';
 import {E} from './relief.js';
 import {sign,glow} from './textures.js';
-import {own,buildSights} from './buildings.js';
-import {buildLadya} from './ladya.js';
-import {buildRechVokzal} from './rechvokzal.js';
+import {own} from './buildings.js';
 /** Ориентированный прямоугольник здания: центр, угол, длина, ширина */
 function obb(P){let bi=0,bl=0;P.forEach((a,i)=>{const b=P[(i+1)%P.length],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l>bl){bl=l;bi=i}});const a=P[bi],b=P[(bi+1)%P.length],ux=(b[0]-a[0])/bl,uz=(b[1]-a[1])/bl;let u0=1e9,u1=-1e9,v0=1e9,v1=-1e9;for(const p of P){const u=p[0]*ux+p[1]*uz,v=-p[0]*uz+p[1]*ux;u0=Math.min(u0,u);u1=Math.max(u1,u);v0=Math.min(v0,v);v1=Math.max(v1,v)}const u=(u0+u1)/2,v=(v0+v1)/2;return{x:u*ux-v*uz,z:u*uz+v*ux,ang:Math.atan2(ux,uz),L:u1-u0,W:v1-v0,ux,uz}}
 const onion=(r)=>[[r*.72,0],[r,r*.5],[r*.92,r*.95],[r*.5,r*1.5],[r*.14,r*2],[.02,r*2.5]];
@@ -17,10 +15,10 @@ function church(G,P,wall,dome,five=true){const o=obb(P);if(Math.abs(o.ux)<Math.a
   const tw=Math.min(6*k,W*.5),u=-L*.42;B(u,0,0,tw,9*k,tw,wall);B(u,0,9*k,tw+.6,.5,tw+.6,0xffffff);B(u,0,9.4*k,tw*.84,7*k,tw*.84,wall);for(const s of[-1,1]){B(u,s*(tw*.42+.02),11*k,.12,4*k,tw*.36,0x2a3036);B(u+s*(tw*.42+.02),0,11*k,tw*.36,4*k,.12,0x2a3036)}B(u,0,16.4*k,tw*.95,.5,tw*.95,0xffffff);const[tx,tz]=at(u,0);G.lathe(tx,16.9*k,tz,[[tw*.44,0],[tw*.1,6*k]],8,0x4f6b5c);G.lathe(tx,22.6*k,tz,onion(1*k),10,dome);G.box(tx,24.8*k,tz,.12,1.8*k,.12,0xe8c050);G.box(tx,25.8*k,tz,1*k,.12,.12,0xe8c050,ang)}
 function figure(G,x,y,z,s,c,ry=0,arm=0){const B=(dx,dy,dz,w,h,d,t=1)=>{const a=Math.cos(ry),b=Math.sin(ry);G.box(x+(dx*a+dz*b)*s,y+dy*s,z+(-dx*b+dz*a)*s,w*s,h*s,d*s,c,ry,t,t)};B(-.13,0,0,.2,.9,.26);B(.13,0,.05,.2,.9,.26);B(0,.75,0,.62,.75,.36,1.05);B(0,1.52,0,.24,.3,.26,.9);B(-.4,.85,.03,.16,.62,.2);if(arm){const a=Math.cos(ry),b=Math.sin(ry);G.beam([x+(.36*a)*s,y+1.4*s,z-(.36*b)*s],[x+(.5*a+.75*b)*s,y+(1.4+arm)*s,z+(-.5*b+.75*a)*s],.15*s,c)}else B(.4,.85,.03,.16,.62,.2)}
 const ABS=()=>0;
-export function buildLandmarks(C){const d=C.d,g=(x,z)=>C.geo(x,z,'plain'),poi=d.poi;C.signs=[];
+export function buildCityscape(C){const d=C.d,g=(x,z)=>C.geo(x,z,'plain'),poi=d.poi;C.signs=[];
   const put=(text,x,y,z,ry,w,h,bg,fg,em=1)=>{const t=sign(text,bg,fg),m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshLambertMaterial({map:t,emissiveMap:t,emissive:0xffffff,emissiveIntensity:.25*em,transparent:!bg,alphaTest:bg?0:.35,side:T.DoubleSide}));m.position.set(x,y+C.Y(x,z),z);m.rotation.y=ry;C.chunk(x,z).g.add(m)};
   // узнаваемые здания по фотографиям, затем остальные храмы
-  buildSights(C);C.model.buildings.forEach((b,i)=>{if(!b.flags||b.removed||own.has(i))return;const o=obb(b.footprint);if(o.L<6)return;C.lift(b.level,()=>church(g(...b.center),b.footprint,[0xf6f3ea,0xe9c9b0,0xdfe6ea][i%3],0xd8ab3c,o.L>16))});
+  C.model.buildings.forEach((b,i)=>{if(!b.flags||b.removed||own.has(i))return;const o=obb(b.footprint);if(o.L<6)return;C.lift(b.level,()=>church(g(...b.center),b.footprint,[0xf6f3ea,0xe9c9b0,0xdfe6ea][i%3],0xd8ab3c,o.L>16))});
   // свободная точка рядом с координатой
   const free=(x,z)=>{for(let r=0;r<60;r+=4)for(let a=0;a<6.28;a+=.7){const o={x:x+Math.cos(a)*r,z:z+Math.sin(a)*r,y:0},q=C.nearestRoad(o.x,o.z,60);if(!C.collide(o,4)&&(!q||q.d>q.e.w/2+4)&&C.terrain(o.x,o.z)===0)return[o.x,o.z]}return[x,z]};
   const mon=(name,s,c,arm)=>{const p=free(...poi[name]);poi[name]=[Math.round(p[0]),Math.round(p[1])];const[x,z]=p,G=g(x,z);G.box(x,0,z,6,.3,6,0x8d8a86);G.box(x,.3,z,2.6,.5,2.6,0x6e5a55);G.box(x,.8,z,1.7,2.6,1.7,0x7c6660,0,.86,.86);figure(G,x,3.4,z,s,c,.6,arm);const w=1.3;for(const[a,b,e,f]of[[x-w,z-w,x+w,z-w],[x+w,z-w,x+w,z+w],[x+w,z+w,x-w,z+w],[x-w,z+w,x-w,z-w]])C.addWall(a,b,e,f,4)};
@@ -30,9 +28,7 @@ export function buildLandmarks(C){const d=C.d,g=(x,z)=>C.geo(x,z,'plain'),poi=d.
   // стела на Соборной горке
   {const[x,z]=free(poi['Соборная горка'][0]+6,poi['Соборная горка'][1]+22),l=E(x,z);C.lift(()=>l,()=>{const G=g(x,z);G.box(x,-2,z,16,2.5,2,0x8d8a86);put('ЧЕРЕПОВЕЦ',x,1.9,z+.62,0,14,1.75,'#27333b','#ffb14a',1.5);G.box(x,.5,z,14.3,2.7,1.1,0x39464e)});C.addWall(x-7,z,x+7,z,3)}
   // травяная ладья в середине кольца Архангельская — Краснодонцев
-  buildLadya(C);
   // плавучий речной вокзал у Соборной горки
-  buildRechVokzal(C);
   // мост: вантовый пилон Октябрьского моста
   {const w=C.ways.filter(w=>w.bridge&&w.class===0&&w.vertexIds.length>10&&C.vh(w.vertexIds[w.vertexIds.length>>1])>=11.9&&Math.abs(C.vx(w.vertexIds[w.vertexIds.length>>1])-poi['Октябрьский мост'][0])<200);if(w.length){const ends=w.map(q=>{let a=q.vertexIds[0],b=q.vertexIds[q.vertexIds.length-1];if(C.vz(a)>C.vz(b))[a,b]=[b,a];return[C.vx(a),C.vz(a),C.vx(b),C.vz(b)]}),A=[0,1].map(i=>ends.reduce((s,e)=>s+e[i],0)/w.length),B=[2,3].map(i=>ends.reduce((s,e)=>s+e[i],0)/w.length),L=Math.hypot(B[0]-A[0],B[1]-A[1]),ux=(B[0]-A[0])/L,uz=(B[1]-A[1])/L,nx=-uz,nz=ux,ang=Math.atan2(ux,uz),G=C.lift(ABS,()=>C.geo(A[0],A[1],'far'));
     const t=L*.36,at=(s,v,y)=>[A[0]+ux*s+nx*v,y,A[1]+uz*s+nz*v],dk=s=>{const p=at(s,0,0);let b=1e9,h=12;for(const q of w)for(const v of q.vertexIds){const d=Math.hypot(C.vx(v)-p[0],C.vz(v)-p[2]);if(d<b){b=d;h=C.vh(v)+E(C.vx(v),C.vz(v))}}return h},H=dk(t),top=H+62;let hw=0;for(const q of w)hw=Math.max(hw,q.width/2+Math.hypot(ends[0][0]-A[0],ends[0][1]-A[1]));hw+=3;

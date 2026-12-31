@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {K,house} from './kit.js';
-import {rng,mul} from './geo.js';
+import {rng,mul,rnd,pick,angd} from './geo.js';
 /* Стадион «Металлург» зимой: каток на месте поля и дорожки, сугробы, три низкие трибуны
    (западная 3915, восточная 3916, северная дугой 3917) и пристройка ДЮСШ вдоль
    бульвара Доменщиков. Оси стадиона привязаны к полю на карте:
@@ -135,3 +135,11 @@ export function buildStadium(C,part,b){
   else if(part==='e')stand(C,b,{a0:-66,a1:72,bIn:45,bOut:63,rows:6,rise:.72,h0:1.05});
   else if(part==='a')annex(C);
 }
+
+export const skaterBehavior={
+  key:'skate',center:STAD,range:230,quota:.4,interval:.3,
+  spawn(m){const r=pick(SKATE_R),dr=Math.random()<.5?1:-1,k={s:rnd(4*42+2*Math.PI*r),r,dir:dr,v:rnd(3.4,5.8),t:rnd(9),p0:rnd(6.28)};m.anim='skate';m.behavior='skate';m.sk=k;const q=skateAt(k.s,r);m.x=q[0];m.z=q[1];m.y=0;m.h=Math.atan2(q[2]*dr,q[3]*dr)},
+  step(m,dt,io){const k=m.sk;if(m.dead||m.stun>0){if(m.dead){m.deadT=(m.deadT||0)+dt;if(m.deadT>20)m.rm=1}else m.stun-=dt;m.sp=0;io.slide(m,dt);if(m.animate)m.animate(dt);return}
+    k.t+=dt;const v=k.v*(1+.2*Math.sin(k.t*.6+k.p0));k.s+=v*k.dir*dt;const q=skateAt(k.s,k.r);m.x=q[0];m.z=q[1];m.y=0;
+    const tx=q[2]*k.dir,tz=q[3]*k.dir,a=Math.atan2(tx,tz);m.h+=angd(m.h,a)*Math.min(1,dt*5);m.sp=v;m.vx=tx*v;m.vz=tz*v;if(m.animate)m.animate(dt)}
+};
