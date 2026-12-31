@@ -17,7 +17,7 @@ export const SPEC={
 const detail=new T.MeshLambertMaterial({vertexColors:true}),paints=new Map;
 const paint=(c,d=0)=>{const k=c+'|'+d;if(!paints.has(k))paints.set(k,new T.MeshStandardMaterial({color:new T.Color(c).multiplyScalar(1-d*.35),metalness:.25,roughness:.34+d*.5,envMapIntensity:.9}));return paints.get(k)};
 const glass=0x1d2a33;const hdD=new T.MeshStandardMaterial({vertexColors:true,roughness:.55,metalness:.15}),hdG=new T.MeshStandardMaterial({color:0x2c3a42,roughness:.06,metalness:.3,transparent:true,opacity:.58,envMapIntensity:1.5,depthWrite:false}),hdS=new T.MeshLambertMaterial({vertexColors:true,emissive:0x10161c});const cache={};
-export const M={head:new T.MeshBasicMaterial({color:0xfff3cf}),tail:new T.MeshBasicMaterial({color:0x8a1410})};
+export class VehicleAssets{constructor(){this.head=new T.MeshBasicMaterial({color:0xfff3cf});this.tail=new T.MeshBasicMaterial({color:0x8a1410})}}
 function wheelGeo(r){const G=new Geo,w=r*.62,n=12;for(let i=0;i<n;i++){const a=i/n*6.2832,b=(i+1)/n*6.2832,p=(x,q,t)=>[x,Math.cos(t)*q,Math.sin(t)*q];G.quad(p(-w/2,r,a),p(-w/2,r,b),p(w/2,r,b),p(w/2,r,a),0x1b1b1c);for(const s of[-1,1]){const A=p(s*w/2,r,a),B=p(s*w/2,r,b),C=p(s*w/2,r*.62,b),D=p(s*w/2,r*.62,a);s>0?G.quad(D,C,B,A,0x232324):G.quad(A,B,C,D,0x232324);const o=[s*w*.4,0,0];const E=p(s*w/2,r*.62,a),F=p(s*w/2,r*.62,b),k=i%3?0xa9adb0:0x5b5f63;s>0?G.tri(o,F,E,k):G.tri(o,E,F,k)}}for(let i=1;i<G.i.length;i+=3)0;return G.build()}
 function carGeo(k){if(cache[k])return cache[k];const s=SPEC[k],P=new Geo,D=new Geo,L=s.len/2,W=s.wid/2,y0=.24+(s.lift||0),wy=s.w;const hl=[],tl=[];
   // сечение: профиль по z [z, y низ, y верх, полуширина]
@@ -64,27 +64,15 @@ function makeDriver(s,variant){
   add(driverParts.arm,skin,.49,y+.07,z+.32,.78,.72,.8,.52);
   root.renderOrder=3;return root;
 }
-export const lights={night:0};
 export class Car{
-  constructor(scene,type,color){this.scene=scene;this.type=type;const s=this.s=SPEC[type],g=carGeo(type);this.color=color??pick(s.cols);const r=this.root=new T.Group;r.rotation.order='YXZ';this.body=new T.Group;r.add(this.body);this.pm=new T.Mesh(g.P,paint(this.color));const d=this.dtm=new T.Mesh(g.D,detail);this.lowg=g;for(const m of[this.pm,d]){m.castShadow=true;m.receiveShadow=true;this.body.add(m)}
-    this.hm=new T.Mesh(g.H,M.head);this.tm=new T.Mesh(g.Tl,M.tail);this.body.add(this.hm,this.tm);this.wh=[];
-    if(!s.tram)for(const[a,b]of[[1,1],[-1,1],[1,-1],[-1,-1]]){const w=new T.Mesh(g.W,detail);w.position.set(a*(s.wid/2-s.w*.24),s.w,b>0?s.len*.315:-s.len*.31);w.rotation.order='YXZ';w.castShadow=true;r.add(w);this.wh.push(w)}
-    if(!beamG){beamG=new T.PlaneGeometry(9,17);beamG.rotateX(-Math.PI/2);beamG.translate(0,.14,9);beamM=new T.MeshBasicMaterial({map:glow('255,240,205'),transparent:true,opacity:.34,blending:T.AdditiveBlending,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-10,polygonOffsetUnits:-44})}
-    this.bm=new T.Mesh(beamG,beamM);this.bm.position.z=s.len/2-1.5;this.bm.renderOrder=4;r.add(this.bm);
-    if(s.pol){sirenG=sirenG||new T.BoxGeometry(.5,.13,.2);this.sl=[0xff2a1a,0x2a5aff].map((c,i)=>{const m=new T.Mesh(sirenG,new T.MeshBasicMaterial({color:c}));m.position.set(i?.27:-.27,s.roof+.12,-.3);this.body.add(m);return m})}
-    if(s.pol){polT=polT||['ПОЛИЦИЯ','ДПС'].map(t=>new T.MeshLambertMaterial({map:sign(t,'#2456a8','#ffffff')}));polG=polG||[new T.PlaneGeometry(1.9,.24),new T.PlaneGeometry(1.1,.2)];for(const m of[-1,1]){const q=new T.Mesh(polG[0],polT[0]);q.position.set(m*(s.wid/2+.012),.64,0);q.rotation.y=m*Math.PI/2;this.body.add(q)}const q=new T.Mesh(polG[1],polT[1]);q.rotation.set(-Math.PI/2,0,0);q.position.set(0,s.hood+.055,s.len*.33);this.body.add(q)}
-    this.hasVisualDriver=!s.tram;
-    this.driverMesh=this.hasVisualDriver?makeDriver(s,Math.random()*driverParts.mat.length|0):null;
-    if(this.driverMesh)this.body.add(this.driverMesh);
-    scene.add(r);this.x=this.y=this.z=0;this.h=0;this.vx=this.vz=this.vy=0;this.steer=0;this.hp=1000;this.roll=0;this.pit=0;this.spin=0;this.thr=0;this.brk=0;this.str=0;this.hb=0;this.driver=null;this.dmg=0;this.rx=0;this.t=0;this.siren=false;this.fire=0;this.f=0;this.l=0}
+  constructor(view,type,color){this.view=view;this.scene=view.scene;this.type=type;this.s=SPEC[type];view.buildCar(this,color);this.x=this.y=this.z=0;this.h=0;this.vx=this.vz=this.vy=0;this.steer=0;this.hp=1000;this.roll=0;this.pit=0;this.spin=0;this.thr=0;this.brk=0;this.str=0;this.hb=0;this.driver=null;this.dmg=0;this.rx=0;this.t=0;this.siren=false;this.fire=0;this.f=0;this.l=0}
   /** Подробная модель вблизи */
-  lod(d,max){const h=d<(this.hd?max+6:max)&&!this.wreck;this.pm.castShadow=this.dtm.castShadow=d<85;if(h===this.hd)return;this.hd=h;const q=hdGeo(this.type,this.s),g=h?q:this.lowg;this.pm.geometry=g.P;this.dtm.geometry=g.D;this.dtm.material=h?hdD:detail;this.hm.geometry=g.H;this.tm.geometry=g.Tl;for(const w of this.wh){w.geometry=g.W;w.material=h?hdD:detail}
-    if(h&&!this.gm){this.gm=new T.Mesh(q.G,hdG);this.gm.renderOrder=5;this.body.add(this.gm)}if(h&&!this.sm&&(this.parked||this.s.tram||this.snow)){this.sm=new T.Mesh(q.S,hdS);this.sm.receiveShadow=true;this.body.add(this.sm)}if(this.gm)this.gm.visible=h;if(this.sm)this.sm.visible=h}
+  lod(d,max){this.view.lodCar(this,d,max)}
   get speed(){return Math.hypot(this.vx,this.vz)}
   get mass(){return this.s.mass}
-  remove(){this.scene.remove(this.root);if(this.sl)for(const m of this.sl)m.material.dispose();this.gone=true}
-  hurt(d){if(this.wreck||this.s.tram)return;this.hp-=d;const k=clamp((1000-this.hp)/900,0,1);const q=Math.round(k*4)/4;if(q!==this.dmg){this.dmg=q;this.pm.material=paint(this.color,q)}}
-  toWreck(){this.wreck=true;this.lod(1e9,1);this.hp=0;this.siren=false;this.pm.material=paint(0x1b1a19);this.hm.visible=this.tm.visible=false;for(const m of this.sl||[])m.visible=false;this.body.rotation.z=rnd(-.06,.06)}
+  remove(){this.view.removeCar(this);this.gone=true}
+  hurt(d){if(this.wreck||this.s.tram)return;this.hp-=d;const k=clamp((1000-this.hp)/900,0,1),q=Math.round(k*4)/4;if(q!==this.dmg){this.dmg=q;this.view.paintCar(this)}}
+  toWreck(){this.wreck=true;this.lod(1e9,1);this.hp=0;this.siren=false;this.view.wreckCar(this)}
   /** Аркадная физика: продольная скорость f, боковая l */
   physics(dt,C){const s=this.s;this.t+=dt;const sh=Math.sin(this.h),ch=Math.cos(this.h);let f=this.vx*sh+this.vz*ch,l=-this.vx*ch+this.vz*sh;const gs=C.ground(this.x,this.z,this.y),g=gs.height,air=this.y>g+.25,wet=g<-1.9&&this.y<-1.2;
     if(this.wreck)this.thr=this.str=0,this.brk=.5;
@@ -101,8 +89,28 @@ export class Car{
     const g2=C.ground(this.x,this.z,this.y).height;if(this.y>g2+.02&&this.vy<=0||this.vy>0){this.vy-=20*dt;this.y+=this.vy*dt;if(this.y<=g2){if(this.vy<-9)this.bump(-this.vy*.9);this.y=g2;this.vy=0}else if(this.y-g2<.35&&this.vy>-3&&!air){this.y=g2;this.vy=0}}else{this.y=g2;this.vy=0}
     if(wet){this.y=Math.max(g2,-1.5-(this.sink||0)*.55)}}
   bump(v){this.hurt(Math.max(0,v-3)**1.35*4.2);this.onBump&&this.onBump(this,v)}
-  pose(dt,C){const s=this.s,S=Math.sin(this.h),Cc=Math.cos(this.h),L=s.len*.32,ga=C.ground(this.x+S*L,this.z+Cc*L,this.y+.5),gb=C.ground(this.x-S*L,this.z-Cc*L,this.y+.5),a=ga.height,b=gb.height,dk=ga.onDeck,fx=this.x+S*L,fz=this.z+Cc*L,bx=this.x-S*L,bz=this.z-Cc*L,e0=E(this.x,this.z),w2=s.wid*.5,sr=dk?0:Math.atan2(E(this.x+Cc*w2,this.z-S*w2)-E(this.x-Cc*w2,this.z+S*w2),s.wid);this.sr=(this.sr||0)+(sr-(this.sr||0))*Math.min(1,dt*9);let tp=-Math.atan2(clamp(a+E(fx,fz)-b-E(bx,bz),-2,2),2*L);if(this.y>Math.max(a,b)+.4)tp=clamp(-this.vy*-.02,-.3,.3);this.pit+=(tp-this.pit)*Math.min(1,dt*9);this.root.position.set(this.x,this.y+e0,this.z);this.root.rotation.set(this.pit,this.h,this.sr);
-    if(!this.wreck){const tr=clamp((this.yr||0)*this.f*.0062,-.09,.09);this.roll+=(tr-this.roll)*Math.min(1,dt*7);const ac=clamp((this.acc||0)*-.0035,-.05,.05);this.rx+=(ac-this.rx)*Math.min(1,dt*7);this.body.rotation.z=this.roll;this.body.rotation.x=this.rx}
-    this.spin+=this.f/s.w*dt;this.wh.forEach((w,i)=>{w.rotation.y=i<2?-this.steer:0;w.rotation.x=this.spin});if(this.driverMesh)this.driverMesh.visible=this.hasVisualDriver&&(this.driver==='npc'||this.driver==='cop')&&!this.wreck;const on=lights.night>.25&&!this.wreck&&(this.driver||s.tram);this.bm.visible=on;
-    if(this.sl)this.sl.forEach((m,i)=>{const f=this.siren&&!this.wreck&&((this.t*7|0)%2===i);m.material.color.setHex(f?(i?0x5a8aff:0xff4030):(i?0x14245a:0x5a1410))})}
+  pose(dt,C){const s=this.s,S=Math.sin(this.h),Cc=Math.cos(this.h),L=s.len*.32,ga=C.ground(this.x+S*L,this.z+Cc*L,this.y+.5),gb=C.ground(this.x-S*L,this.z-Cc*L,this.y+.5),a=ga.height,b=gb.height,dk=ga.onDeck,fx=this.x+S*L,fz=this.z+Cc*L,bx=this.x-S*L,bz=this.z-Cc*L,e0=E(this.x,this.z),w2=s.wid*.5,sr=dk?0:Math.atan2(E(this.x+Cc*w2,this.z-S*w2)-E(this.x-Cc*w2,this.z+S*w2),s.wid);this.sr=(this.sr||0)+(sr-(this.sr||0))*Math.min(1,dt*9);let tp=-Math.atan2(clamp(a+E(fx,fz)-b-E(bx,bz),-2,2),2*L);if(this.y>Math.max(a,b)+.4)tp=clamp(-this.vy*-.02,-.3,.3);this.pit+=(tp-this.pit)*Math.min(1,dt*9);this.view.poseCar(this,dt)}
 }
+
+export const vehicleRender={
+  build(color,assets){const s=this.s,g=carGeo(this.type);this.color=color??pick(s.cols);const r=this.root=new T.Group;r.rotation.order='YXZ';this.body=new T.Group;r.add(this.body);this.pm=new T.Mesh(g.P,paint(this.color));const d=this.dtm=new T.Mesh(g.D,detail);this.lowg=g;for(const m of[this.pm,d]){m.castShadow=true;m.receiveShadow=true;this.body.add(m)}
+    this.hm=new T.Mesh(g.H,assets.head);this.tm=new T.Mesh(g.Tl,assets.tail);this.body.add(this.hm,this.tm);this.wh=[];
+    if(!s.tram)for(const[a,b]of[[1,1],[-1,1],[1,-1],[-1,-1]]){const w=new T.Mesh(g.W,detail);w.position.set(a*(s.wid/2-s.w*.24),s.w,b>0?s.len*.315:-s.len*.31);w.rotation.order='YXZ';w.castShadow=true;r.add(w);this.wh.push(w)}
+    if(!beamG){beamG=new T.PlaneGeometry(9,17);beamG.rotateX(-Math.PI/2);beamG.translate(0,.14,9);beamM=new T.MeshBasicMaterial({map:glow('255,240,205'),transparent:true,opacity:.34,blending:T.AdditiveBlending,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-10,polygonOffsetUnits:-44})}
+    this.bm=new T.Mesh(beamG,beamM);this.bm.position.z=s.len/2-1.5;this.bm.renderOrder=4;r.add(this.bm);
+    if(s.pol){sirenG=sirenG||new T.BoxGeometry(.5,.13,.2);this.sl=[0xff2a1a,0x2a5aff].map((c,i)=>{const m=new T.Mesh(sirenG,new T.MeshBasicMaterial({color:c}));m.position.set(i?.27:-.27,s.roof+.12,-.3);this.body.add(m);return m})}
+    if(s.pol){polT=polT||['ПОЛИЦИЯ','ДПС'].map(t=>new T.MeshLambertMaterial({map:sign(t,'#2456a8','#ffffff')}));polG=polG||[new T.PlaneGeometry(1.9,.24),new T.PlaneGeometry(1.1,.2)];for(const m of[-1,1]){const q=new T.Mesh(polG[0],polT[0]);q.position.set(m*(s.wid/2+.012),.64,0);q.rotation.y=m*Math.PI/2;this.body.add(q)}const q=new T.Mesh(polG[1],polT[1]);q.rotation.set(-Math.PI/2,0,0);q.position.set(0,s.hood+.055,s.len*.33);this.body.add(q)}
+    this.hasVisualDriver=!s.tram;
+    this.driverMesh=this.hasVisualDriver?makeDriver(s,Math.random()*driverParts.mat.length|0):null;
+    if(this.driverMesh)this.body.add(this.driverMesh);
+    this.scene.add(r);},
+  lod(d,max){const h=d<(this.hd?max+6:max)&&!this.wreck;this.pm.castShadow=this.dtm.castShadow=d<85;if(h===this.hd)return;this.hd=h;const q=hdGeo(this.type,this.s),g=h?q:this.lowg;this.pm.geometry=g.P;this.dtm.geometry=g.D;this.dtm.material=h?hdD:detail;this.hm.geometry=g.H;this.tm.geometry=g.Tl;for(const w of this.wh){w.geometry=g.W;w.material=h?hdD:detail}
+    if(h&&!this.gm){this.gm=new T.Mesh(q.G,hdG);this.gm.renderOrder=5;this.body.add(this.gm)}if(h&&!this.sm&&(this.parked||this.s.tram||this.snow)){this.sm=new T.Mesh(q.S,hdS);this.sm.receiveShadow=true;this.body.add(this.sm)}if(this.gm)this.gm.visible=h;if(this.sm)this.sm.visible=h},
+  pose(night,dt){const e0=E(this.x,this.z),s=this.s;this.root.position.set(this.x,this.y+e0,this.z);this.root.rotation.set(this.pit,this.h,this.sr);
+    if(!this.wreck){const tr=clamp((this.yr||0)*this.f*.0062,-.09,.09);this.roll+=(tr-this.roll)*Math.min(1,dt*7);const ac=clamp((this.acc||0)*-.0035,-.05,.05);this.rx+=(ac-this.rx)*Math.min(1,dt*7);this.body.rotation.z=this.roll;this.body.rotation.x=this.rx}
+    this.spin+=this.f/s.w*dt;this.wh.forEach((w,i)=>{w.rotation.y=i<2?-this.steer:0;w.rotation.x=this.spin});if(this.driverMesh)this.driverMesh.visible=this.hasVisualDriver&&(this.driver==='npc'||this.driver==='cop')&&!this.wreck;const on=night>.25&&!this.wreck&&(this.driver||s.tram);this.bm.visible=on;
+    if(this.sl)this.sl.forEach((m,i)=>{const f=this.siren&&!this.wreck&&((this.t*7|0)%2===i);m.material.color.setHex(f?(i?0x5a8aff:0xff4030):(i?0x14245a:0x5a1410))})},
+  paint(){this.pm.material=paint(this.color,this.dmg)},
+  wreck(){this.pm.material=paint(0x1b1a19);this.hm.visible=this.tm.visible=false;for(const m of this.sl||[])m.visible=false;this.body.rotation.z=rnd(-.06,.06)},
+  remove(){this.scene.remove(this.root);if(this.sl)for(const m of this.sl)m.material.dispose()}
+};

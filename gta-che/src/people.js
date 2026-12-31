@@ -12,13 +12,11 @@ const gun=()=>{const a=new Geo;a.box(0,-.03,.02,.035,.05,.22,0x23262a);a.box(0,-
 export const GUNS=gun();
 const E=new T.Euler,Q=new T.Quaternion;
 export class Person{
-  constructor(scene,def){this.scene=scene;this.def=def||pick(PEDS);const g=bodyGeo(this.def,false),m=this.mesh=new T.SkinnedMesh(g,mat||(mat=new T.MeshLambertMaterial({vertexColors:true,map:cloth()})));m.castShadow=true;m.receiveShadow=true;const B=BN.map(()=>new T.Bone);BN.forEach(([,p,x,y,z],i)=>{const q=p<0?[0,0,0,0,0]:BN[p];B[i].position.set(x-q[2],y-q[3],z-q[4]);p<0?m.add(B[i]):B[p].add(B[i])});m.updateMatrixWorld(true);m.bind(new T.Skeleton(B));this.B=B;this.b={};BN.forEach((n,i)=>this.b[n[0]]=B[i]);
-    this.gun=new T.Mesh(GUNS[2],gmat);this.gun.visible=false;this.gun.position.set(-.005,-.32,.02);this.gun.rotation.x=Math.PI/2;this.b.foreR.add(this.gun);scene.add(m);
-    this.x=this.y=this.z=0;this.h=0;this.vy=0;this.sp=0;this.ph=rnd(6);this.hp=60;this.punch=0;this.aim=0;this.pitch=0;this.fall=0;this.stun=0;this.weapon=0;this.sit=false;this.dead=false;this.kx=this.kz=0;this.cur={};this.recoil=0;this.up=0;this.swing=0;this.side=Math.random()<.5?-1:1}
+  constructor(view,def){this.view=view;this.scene=view.scene;view.buildPerson(this,def);    this.x=this.y=this.z=0;this.h=0;this.vy=0;this.sp=0;this.ph=rnd(6);this.hp=60;this.punch=0;this.aim=0;this.pitch=0;this.fall=0;this.stun=0;this.weapon=0;this.sit=false;this.dead=false;this.kx=this.kz=0;this.cur={};this.recoil=0;this.up=0;this.swing=0;this.side=Math.random()<.5?-1:1}
   /** Подробная модель вблизи, упрощённая вдали */
-  lod(d,max){const h=d<(this.hd?max+4:max);if(h!==this.hd){this.hd=h;this.mesh.geometry=bodyGeo(this.def,h)}this.mesh.castShadow=d<70}
+  lod(d,max){this.view.lodPerson(this,d,max)}
   setGun(i){this.weapon=i;if(GUNS[i])this.gun.geometry=GUNS[i];this.gun.visible=!!GUNS[i]}
-  remove(){this.scene.remove(this.mesh);this.mesh.skeleton.dispose();this.gone=true}
+  remove(){this.view.removePerson(this);this.gone=true}
   r(n,x,y=0,z=0,k=14){const c=this.cur[n]||(this.cur[n]=[0,0,0]),a=this.k*k>1?1:this.k*k;c[0]+=(x-c[0])*a;c[1]+=(y-c[1])*a;c[2]+=(z-c[2])*a;this.b[n].rotation.set(c[0],c[1],c[2])}
   /** Поза по состоянию */
   animate(dt){this.k=dt;const s=this.sp,run=clamp((s-2.2)/3,0,1);this.ph+=dt*(s<.1?0:lerp(5.6,11.5,run)*clamp(s/lerp(1.6,5.6,run),.6,1.35));const p=this.ph,a=clamp(s/1.5,0,1)*lerp(.55,1,run);this.t=(this.t||0)+dt;
@@ -38,3 +36,10 @@ export class Person{
       if(this.up){this.r('armL',-2.9,0,.25);this.r('armR',-2.9,0,-.25);this.r('foreL',-.25);this.r('foreR',-.25)}}
     const f=this.fall*this.fall*(3-2*this.fall);this.b.hip.position.y=hipy-bob;m.position.set(this.x,this.y+gnd(this.x,this.z)+f*.16,this.z);m.rotation.set(this.fallDir===-1?f*1.5:-f*1.5,this.h,0,'YXZ');if(this.swim)m.rotation.x=.9}
 }
+
+export const personRender={
+  build(scene,def){this.scene=scene;this.def=def||pick(PEDS);const g=bodyGeo(this.def,false),m=this.mesh=new T.SkinnedMesh(g,mat||(mat=new T.MeshLambertMaterial({vertexColors:true,map:cloth()})));m.castShadow=true;m.receiveShadow=true;const B=BN.map(()=>new T.Bone);BN.forEach(([,p,x,y,z],i)=>{const q=p<0?[0,0,0,0,0]:BN[p];B[i].position.set(x-q[2],y-q[3],z-q[4]);p<0?m.add(B[i]):B[p].add(B[i])});m.updateMatrixWorld(true);m.bind(new T.Skeleton(B));this.B=B;this.b={};BN.forEach((n,i)=>this.b[n[0]]=B[i]);
+    this.gun=new T.Mesh(GUNS[2],gmat);this.gun.visible=false;this.gun.position.set(-.005,-.32,.02);this.gun.rotation.x=Math.PI/2;this.b.foreR.add(this.gun);scene.add(m);},
+  lod(d,max){const h=d<(this.hd?max+4:max);if(h!==this.hd){this.hd=h;this.mesh.geometry=bodyGeo(this.def,h)}this.mesh.castShadow=d<70},
+  remove(){this.scene.remove(this.mesh);this.mesh.skeleton.dispose()}
+};
