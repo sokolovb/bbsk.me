@@ -1,0 +1,8 @@
+{
+  "name": "bbsk-me",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --import ./gta-che/test/register.js --test gta-che/test/*.test.js"
+  }
+}

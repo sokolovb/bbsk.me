@@ -25,7 +25,7 @@ function advert(){const[c,g]=cv(1024,384);g.fillStyle='#6cbdea';g.fillRect(0,0,1
   g.fillStyle='#14181c';g.fillRect(480,96,544,62);g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';g.font='700 46px Arial,sans-serif';g.fillText('НОВАЯ КОЛЛЕКЦИЯ',752,128,510);g.fillStyle='#7a1f3c';g.font='900 120px Arial,sans-serif';g.fillText('500',660,226);g.font='900 52px Arial,sans-serif';g.fillText('МАРОК В ПОДАРОК',752,312,500);g.fillStyle='#fff';g.fillRect(0,352,1024,32);return tex(c)}
 /** Витрина в цветных рамах */
 function pane(q,a,y,w,H,t,n,low,cl=RED){q.text(t,a,y+H/2,.05,w,H,'#000','#fff',1.1);const R=(u,v,W2,H2)=>q.plate(u,v,W2,H2,.1,cl);R(a,y-.05,w+.1,.1);R(a,y+H-.05,w+.1,.1);for(let i=0;i<=n;i++)R(a-w/2+w*i/n,y,.1,H);if(low)R(a,y+low,w,.08)}
-export function buildLuna(C,b){const k=new K(C,b.c[0],b.c[1],RY,b.c),f=D/2,h=W/2,G=2.6,Y=2.6,T=3.5,r=rng(9);
+export function buildLuna(C,b){const k=new K(C,b.center[0],b.center[1],RY,b.center),f=D/2,h=W/2,G=2.6,Y=2.6,T=3.5,r=rng(9);
   k.block(0,0,W,D,0,Y+.1,0xdedbd2,'plain');const F=[[0,f,0,W],[h,0,Math.PI/2,D],[0,-f,Math.PI,W],[-h,0,-Math.PI/2,D]].map(([u,v,q])=>k.sub(u,v,q)),[S,Ea,N,We]=F;
   // козырёк из белого сайдинга вокруг обоих крыльев
   const wing=(a0,a1)=>{const w=a1-a0,a=(a0+a1)/2,ov=.55;k.box(a,Y,.0,w,T-Y,D+ov*2,WH);for(let y=Y+.02;y<T;y+=.15){k.box(a,y,0,w+.03,.022,D+ov*2+.03,0xa9a9a6)}k.box(a,T-.03,0,w+.08,.09,D+ov*2+.08,WH);k.box(a,T+.05,0,w-.1,.12,D+ov*2-.1,0xf0f5fa,{tw:.98,td:.98})};

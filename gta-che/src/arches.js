@@ -1,6 +1,6 @@
 /** Проезды сквозь дома: данные из data/arches.json, контур режется на фасадах. */
-export const FH=[3,3.6,3.05,3.05,3.05,7,3,3.6];
-export const BW=[3.4,3.4,3.3,3.2,3.4,6,3.4,4];
+import {FH,BW} from './style.js';
+export {FH,BW};
 const CLEAR=3.55;
 
 export function decodeArches(rows){
