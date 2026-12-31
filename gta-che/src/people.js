@@ -4,7 +4,7 @@ import {Geo,rnd,pick,clamp,lerp,angd} from './geo.js';
 // кости: имя, родитель, позиция в позе покоя (модель смотрит в +Z, левая сторона = +X)
 const BN=[['hip',-1,0,.94,0],['spine',0,0,1.12,0],['head',1,0,1.52,0],['armL',1,.25,1.42,0],['foreL',3,.28,1.14,0],['armR',1,-.25,1.42,0],['foreR',5,-.28,1.14,0],['legL',0,.105,.92,0],['shinL',7,.115,.5,0],['legR',0,-.105,.92,0],['shinR',9,-.115,.5,0]];
 import {cloth} from './textures.js';
-const mat=new T.MeshLambertMaterial({vertexColors:true,map:cloth()});
+let mat;
 const gmat=new T.MeshLambertMaterial({vertexColors:true});
 export {HERO,COP,PEDS} from './body.js';
 import {PEDS,bodyGeo} from './body.js';
@@ -12,7 +12,7 @@ const gun=()=>{const a=new Geo;a.box(0,-.03,.02,.035,.05,.22,0x23262a);a.box(0,-
 export const GUNS=gun();
 const E=new T.Euler,Q=new T.Quaternion;
 export class Person{
-  constructor(scene,def){this.scene=scene;this.def=def||pick(PEDS);const g=bodyGeo(this.def,false),m=this.mesh=new T.SkinnedMesh(g,mat);m.castShadow=true;m.receiveShadow=true;const B=BN.map(()=>new T.Bone);BN.forEach(([,p,x,y,z],i)=>{const q=p<0?[0,0,0,0,0]:BN[p];B[i].position.set(x-q[2],y-q[3],z-q[4]);p<0?m.add(B[i]):B[p].add(B[i])});m.updateMatrixWorld(true);m.bind(new T.Skeleton(B));this.B=B;this.b={};BN.forEach((n,i)=>this.b[n[0]]=B[i]);
+  constructor(scene,def){this.scene=scene;this.def=def||pick(PEDS);const g=bodyGeo(this.def,false),m=this.mesh=new T.SkinnedMesh(g,mat||(mat=new T.MeshLambertMaterial({vertexColors:true,map:cloth()})));m.castShadow=true;m.receiveShadow=true;const B=BN.map(()=>new T.Bone);BN.forEach(([,p,x,y,z],i)=>{const q=p<0?[0,0,0,0,0]:BN[p];B[i].position.set(x-q[2],y-q[3],z-q[4]);p<0?m.add(B[i]):B[p].add(B[i])});m.updateMatrixWorld(true);m.bind(new T.Skeleton(B));this.B=B;this.b={};BN.forEach((n,i)=>this.b[n[0]]=B[i]);
     this.gun=new T.Mesh(GUNS[2],gmat);this.gun.visible=false;this.gun.position.set(-.005,-.32,.02);this.gun.rotation.x=Math.PI/2;this.b.foreR.add(this.gun);scene.add(m);
     this.x=this.y=this.z=0;this.h=0;this.vy=0;this.sp=0;this.ph=rnd(6);this.hp=60;this.punch=0;this.aim=0;this.pitch=0;this.fall=0;this.stun=0;this.weapon=0;this.sit=false;this.dead=false;this.kx=this.kz=0;this.cur={};this.recoil=0;this.up=0;this.swing=0;this.side=Math.random()<.5?-1:1}
   /** Подробная модель вблизи, упрощённая вдали */
