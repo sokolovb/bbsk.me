@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {Geo,clamp,lerp} from './geo.js';
 import {E} from './relief.js';
+import {TrackPath} from './track.js';
 
 const RAIL=.14, GAP=.85;
 const WIN=0x1a2830, STEEL=0x3a3e42, DARK=0x1c1e20, SNOW=0xe8eef4;
@@ -16,23 +17,6 @@ function dens(rawPts,max=8){
     o.push([x,z]);
   }
   return o;
-}
-function cumOf(P){const c=[0];for(let i=1;i<P.length;i++)c.push(c[i-1]+Math.hypot(P[i][0]-P[i-1][0],P[i][1]-P[i-1][1]));return c}
-function at(P,cum,s){
-  s=clamp(s,0,cum[cum.length-1]-1e-4);
-  let i=1;while(i<cum.length-1&&cum[i]<s)i++;
-  const a=P[i-1],b=P[i],t=(s-cum[i-1])/(cum[i]-cum[i-1]||1);
-  return[lerp(a[0],b[0],t),lerp(a[1],b[1],t)];
-}
-function closestS(P,cum,x,z){
-  let bd=1e9,bs=0;
-  for(let i=1;i<P.length;i++){
-    const a=P[i-1],b=P[i],dx=b[0]-a[0],dz=b[1]-a[1],L2=dx*dx+dz*dz||1;
-    const t=clamp(((x-a[0])*dx+(z-a[1])*dz)/L2,0,1);
-    const px=a[0]+dx*t,pz=a[1]+dz*t,d=Math.hypot(px-x,pz-z);
-    if(d<bd){bd=d;bs=cum[i-1]+Math.hypot(px-a[0],pz-a[1])}
-  }
-  return{d:bd,s:bs};
 }
 function nearPt(a,b){return Math.hypot(a[0]-b[0],a[1]-b[1])<1.6}
 
@@ -264,14 +248,6 @@ const CONSIST={
   tanks:['frtLoco','tank','tank','hopper','tank','gondola','tank']
 };
 
-function poseCar(P,cum,s,len){
-  const bog=Math.min(len*.34,len/2-.4);
-  const f=at(P,cum,s+bog),b=at(P,cum,s-bog),m=at(P,cum,s);
-  const h=Math.atan2(f[0]-b[0],f[1]-b[1]);
-  const yf=E(f[0],f[1]),yb=E(b[0],b[1]),ym=E(m[0],m[1]);
-  const pit=-Math.atan2(yf-yb,bog*2);
-  return{x:m[0],z:m[1],y:ym+RAIL,h,pit};
-}
 
 function addSolid(C,cars){
   for(const c of cars){
@@ -295,8 +271,8 @@ export function buildTrains(C){
   const poi=C.d.poi&&C.d.poi['Железнодорожный вокзал'];
   if(!poi||!C.model.rails.length)return;
   const paths=stitch(C.model.rails).map(P=>{
-    const cum=cumOf(P),hit=closestS(P,cum,poi[0],poi[1]);
-    return{P,cum,len:cum[cum.length-1],d:hit.d,s:hit.s,p:at(P,cum,hit.s)};
+    const tp=new TrackPath(P,{endInset:1e-4,center:'mid',yFn:(x,z)=>E(x,z)+RAIL}),hit=tp.closest(poi[0],poi[1]);
+    return{tp,len:tp.len,d:hit.d,s:hit.s,p:tp.at(hit.s)};
   }).filter(t=>t.d<88&&t.len>220).sort((a,b)=>a.d-b.d);
 
   const tracks=[];
@@ -327,7 +303,7 @@ export function buildTrains(C){
       let bad=false;
       let s=s0;
       for(const c of cars){
-        const mid=s+c.len/2,p=poseCar(tr.P,tr.cum,mid,c.len);
+        const mid=s+c.len/2,p=tr.tp.pose(mid,Math.min(c.len*.34,c.len/2-.4));
         if(hitsBuilding(C,p.x,p.z,c.wid/2+.4)){bad=true;break}
         s+=c.len+GAP;
       }
@@ -337,7 +313,7 @@ export function buildTrains(C){
     }
     let s=s0;
     for(const c of cars){
-      const mid=s+c.len/2,p=poseCar(tr.P,tr.cum,mid,c.len);
+      const mid=s+c.len/2,p=tr.tp.pose(mid,Math.min(c.len*.34,c.len/2-.4));
       stamp(world,c.G,p.x,p.y,p.z,p.h,p.pit);
       placed.push({x:p.x,z:p.z,y:p.y-E(p.x,p.z),h:p.h,len:c.len,wid:c.wid,ht:c.h,kind:plan[ti].kind});
       s+=c.len+GAP;

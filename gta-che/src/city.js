@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {Geo,rng,col,mul,clamp,lerp,angd} from './geo.js';
+import {Geo,rng,col,mul,clamp,lerp} from './geo.js';
 import * as X from './textures.js';
 import {createCatalog} from './catalog.js';
 import {gone} from './buildings.js';
@@ -9,6 +9,7 @@ import {Street,signAtlas} from './street.js';
 import {MapModel} from './map-model.js';
 import {FH,BW} from './style.js';
 import {CitySpatial,WATER} from './spatial.js';
+import {TrackNetwork} from './track.js';
 import {E,initRelief,bend} from './relief.js';
 import {buildTrains} from './trains.js';
 const ABS=()=>0;
@@ -154,15 +155,7 @@ export class City{
     const par=ep.map((_,i)=>i),find=x=>par[x]===x?x:par[x]=find(par[x]);for(let i=0;i<ep.length;i++)for(let j=i+1;j<ep.length;j++)if(D(ep[i].p,ep[j].p)<JOIN)par[find(j)]=find(i);
     const grp=new Map;ep.forEach((e,i)=>{const r=find(i);if(!grp.has(r))grp.set(r,[]);grp.get(r).push(e)});
     const nodes=[...grp.values()].map(G=>{const n={x:0,z:0,out:[]};for(const e of G){n.x+=e.p[0];n.z+=e.p[1]}n.x/=G.length;n.z/=G.length;for(const e of G){const ed=edges[e.i];if(e.k)ed.nb=n;else ed.na=n;n.out.push(e.i)}return n});
-    this.railNet={edges,nodes}}
-  railAt(e,s){const ed=this.railNet.edges[e],q=ed.cum;s=clamp(s,0,ed.len);let i=1;while(i<q.length-1&&q[i]<s)i++;const a=ed.pts[i-1],b=ed.pts[i],t=(s-q[i-1])/(q[i]-q[i-1]||1),m=this.mid(a,b,t);m[2]+=E(m[0],m[1]);return m}
-  railSnap(x,z,h){let best=null,bd=14;this.railNet.edges.forEach((ed,ei)=>{for(let i=1;i<ed.pts.length;i++){const a=ed.pts[i-1],b=ed.pts[i],dx=b[0]-a[0],dz=b[1]-a[1],t=clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1),0,1),d=Math.hypot(a[0]+dx*t-x,a[1]+dz*t-z);if(d<bd){bd=d;const s=ed.cum[i-1]+Math.hypot(dx,dz)*t,hd=Math.atan2(dx,dz);best={re:ei,s0:s,dr:Math.abs(angd(h,hd))<1.7?1:-1}}}});return best}
-  /** Сдвиг вдоль рельсов; на стрелке A/D выбирают ветку, иначе едем по ходу */
-  railStep(re,s0,dr,ds,sw){const N=this.railNet;let left=ds;for(let n=0;n<8&&Math.abs(left)>1e-4;n++){const e=N.edges[re],fwd=left>=0,td=fwd?dr:-dr;if(td>0){const room=e.len-s0;if(Math.abs(left)<=room){s0+=td*Math.abs(left);left=0;break}left-=(fwd?1:-1)*room;s0=e.len}else{const room=s0;if(Math.abs(left)<=room){s0+=td*Math.abs(left);left=0;break}left-=(fwd?1:-1)*room;s0=0}
-      const node=td>0?e.nb:e.na;if(node.out.length<2){left=0;break}const h=this.railHead(re,s0,td),opts=[];for(const oi of node.out){if(oi===re)continue;const o=N.edges[oi],fromA=o.na===node;opts.push({oi,fromA,a:angd(h,this.railHead(oi,fromA?0:o.len,fromA?1:-1))})}
-      if(!opts.length){left=0;break}let pick=opts[0];if(sw<0){for(const o of opts)if(o.a<pick.a)pick=o}else if(sw>0){for(const o of opts)if(o.a>pick.a)pick=o}else{for(const o of opts)if(Math.abs(o.a)<Math.abs(pick.a))pick=o}
-      re=pick.oi;const into=pick.fromA?1:-1;dr=fwd?into:-into;s0=into>0?0:N.edges[re].len}return{re,s0,dr}}
-  railHead(re,s0,dr){const ed=this.railNet.edges[re],a=this.railAt(re,clamp(s0+1.2*dr,0,ed.len)),b=this.railAt(re,clamp(s0-1.2*dr,0,ed.len));return Math.atan2(a[0]-b[0],a[1]-b[1])}
+    this.railNet={edges,nodes};this.track=new TrackNetwork(this.railNet,{sample:(a,b,t)=>{const m=this.mid(a,b,t);m[2]+=E(m[0],m[1]);return m}})}
   elevTram(P){let run=[];const go=()=>{if(run.length>1){this.strip('serv',run,3.6,.0,0x8f8c86);this.elev(run,3.6,1,-1,9)}run=[]};for(const p of P)p[2]>.3?run.push(p):go();go()}
   // ---------- здания
   buildBuildings(){this.walls=new Map;this.cyls=new Map;const pal=[[0xc79a5b,0x8fa98c,0xa5714f,0x7fa3b5,0xd8c58f],[0xf0d08a,0xe8b98a,0xf2e0b0,0xdfa58a,0xbfd0b8,0xf1e9da,0xe9c9b0],[0xd9a58c,0xcf9a86,0xe2c8b0,0xf0ddd0],[0xf2f0ea,0xdfe6ea,0xf0e2cc,0xd8e0d4,0xe8d5cc],[0xf6e7d2,0xf0f0f0,0xe6cfb8],[0xa7b4ba,0x8fa1ad,0xc4b9a4,0x9c8f84,0xb06f52],[0xc6b8a8,0xb39d8b,0xd2cabd],[0xffffff,0xe7dccb,0xcfdbe2]];
