@@ -1,7 +1,7 @@
 import {E} from './relief.js';
 import * as T from 'three';
 import {rnd,pick,clamp,lerp,angd,Geo} from './geo.js';
-import {City,WATER} from './city.js';
+import {City} from './city.js';
 import {updateSmoke} from './landmarks.js';
 import {World,FX} from './world.js';
 import {HERO,COP,GUNS} from './people.js';
@@ -23,12 +23,11 @@ export class Game{
     this.spot=new T.SpotLight(0xfff0d0,0,70,.62,.55,1.1);this.scene.add(this.spot,this.spot.target);this.flash=new T.PointLight(0xffb050,0,14,1.4);this.scene.add(this.flash);
     this.trG=new T.BufferGeometry;this.trP=new Float32Array(40*6);this.trG.setAttribute('position',new T.BufferAttribute(this.trP,3));this.trM=new T.LineSegments(this.trG,new T.LineBasicMaterial({color:0xffe2a0,transparent:true,opacity:.75}));this.trM.frustumCulled=false;this.scene.add(this.trM);
     buildStores(this);this.spawnTheatre();this.starter();this.makePicks();this.ai.initTrams();this.syncPos();for(let i=0;i<60;i++){this.ai.ts=this.ai.ps=this.ai.parkT=-1;this.ai.update(.016)}}
-  walkable(x,z,r=1.05){return this.city.spatial.walkable(x,z,r)}
   /** Старт у Камерного театра, лицом к фасаду на улицу Ленина */
   spawnTheatre(){const h=this.player,C=this.city,b=C.model.buildings[425],cx=b.center[0],cz=b.center[1];
     const prefs=[[560,-304],[554,-304],[566,-304],[548,-304],[560,-305.5],[616,-352],[600,-356],[560,-328]];
-    let spot=null;for(const p of prefs)if(this.walkable(p[0],p[1],1.05)){spot=p;break}
-    if(!spot)for(let r=10;r<48&&!spot;r+=2)for(let a=0;a<6.28;a+=.3){const x=cx+Math.sin(a)*r,z=cz+Math.cos(a)*r;if(this.walkable(x,z,1.1)){spot=[x,z];break}}
+    let spot=null;for(const p of prefs)if(this.city.spatial.walkable(p[0],p[1],1.05)){spot=p;break}
+    if(!spot)for(let r=10;r<48&&!spot;r+=2)for(let a=0;a<6.28;a+=.3){const x=cx+Math.sin(a)*r,z=cz+Math.cos(a)*r;if(this.city.spatial.walkable(x,z,1.1)){spot=[x,z];break}}
     this.place(spot?spot[0]:cx,spot?spot[1]:cz+28);this.cam.yaw=h.h=Math.atan2(cx-h.x,cz-h.z);this.cam.pitch=-.03}
   faceCar(){const h=this.player,c=this.spawnCar;if(!c)return;h.h=this.cam.yaw=Math.atan2(c.x-h.x,c.z-h.z)}
   starter(){const h=this.player,C=this.city,n=C.nearestRoad(h.x,h.z,50);if(!n)return;const e=n.e,dir=this.ai.dir(e),ax=C.vx(e.a),az=C.vz(e.a),px=ax+(C.vx(e.b)-ax)*n.t,pz=az+(C.vz(e.b)-az)*n.t;
@@ -36,7 +35,7 @@ export class Game{
     const put=(x,z,hd)=>{if(C.terrain(x,z)<0||C.spatial.contains(x,z)||C.spatial.collide({x,z,y:0},2.3)||!clear(x,z,5.5))return false;const d=Math.hypot(x-h.x,z-h.z);if(d<3.4||d>13)return false;if(this.spawnCar&&!this.spawnCar.gone){const c=this.spawnCar;c.x=x;c.z=z;c.h=hd;c.vx=c.vz=c.f=0;c.parked=true;this.lastCar=c;this.faceCar();return true}const c=this.population.spawnVehicle({type:'gt',color:0xe0621c,init:{x,z,h:hd,parked:true,snow:1}});this.lastCar=c;this.spawnCar=c;this.addCar(c);this.faceCar();return true};
     for(const along of[5.4,6.6,4.6,-5.4,7.8,-6.6])for(const side of[1,-1]){const x=px+Math.sin(dir)*along+Math.cos(dir)*side*(e.w/2-1.15),z=pz+Math.cos(dir)*along-Math.sin(dir)*side*(e.w/2-1.15);if(put(x,z,dir+(side<0?Math.PI:0)))return}
     for(let r=4.5;r<14;r+=1)for(let a=0;a<6.28;a+=.28){const x=h.x+Math.sin(a)*r,z=h.z+Math.cos(a)*r,q=C.nearestRoad(x,z,16);if(q&&q.d<q.e.w/2+1.8&&put(x,z,this.ai.dir(q.e)))return}}
-  saveGame(){const p=this.player;if(p.car||p.out||!this.nearStore)return false;const s=this.nearStore;if(this.walkable(s.x,s.z,.6)){p.x=s.x;p.z=s.z;p.y=0}this.syncPos();if(!this.saveStore.write(this.progress.capture())){this.hud.toast('Не удалось сохранить');return false}this.hud.toast('Сохранено · Северный Градус');this.audio.save();return true}
+  saveGame(){const p=this.player;if(p.car||p.out||!this.nearStore)return false;const s=this.nearStore;if(this.city.spatial.walkable(s.x,s.z,.6)){p.x=s.x;p.z=s.z;p.y=0}this.syncPos();if(!this.saveStore.write(this.progress.capture())){this.hud.toast('Не удалось сохранить');return false}this.hud.toast('Сохранено · Северный Градус');this.audio.save();return true}
   applySave(s=this.readSave()){if(!s)return false;const p=this.player;if(p.car)this.leave(true);const out=this.progress.restore(s);if(!out)return false;this.place(out.x,out.z);p.h=out.h;this.cam.yaw=out.cameraYaw;this.select(out.weapon);this.stars=0;this.heat=0;this.syncPos();return true}
   readSave(){return this.saveStore.read()}
   newGame(){const p=this.player;if(p.car)this.leave(true);this.progress.reset();this.stars=0;this.heat=0;this.select(0);this.spawnTheatre();this.starter();this.syncPos()}
@@ -44,12 +43,11 @@ export class Game{
   addCar(c){c.onBump=(c,v)=>{const d=this.dist(c,this.pos);if(v>3)this.audio.crash(d,v);if(d<80&&v>5)this.fx.spark(c.x+Math.sin(c.h)*c.s.len*.45,c.y+.6,c.z+Math.cos(c.h)*c.s.len*.45,5);if(c===this.player.car){this.shake=Math.min(.5,v*.02);if(v>17)this.hurtPlayer((v-17)*1.3)}};this.cars.push(c)}
   dist(a,b){return Math.hypot(a.x-b.x,a.z-b.z)}
   place(x,z){const o=this.player,s=this.city.spatial.freeSpot(x,z);if(s){o.x=s.x;o.z=s.z;o.y=0;o.vy=0}}
-  inside(x,z){return this.city.spatial.contains(x,z)}
   syncPos(){const p=this.player,t=p.car||p;this.pos.x=t.x;this.pos.y=t.y;this.pos.z=t.z}
   // ---------- предметы
   makePicks(){const g=k=>{const G=new Geo;if(k==='hp'){G.box(0,-.2,0,.5,.4,.3,0xf2f0ea);G.box(0,-.12,.16,.08,.24,.02,0x3aa05a);G.box(0,-.04,.16,.24,.08,.02,0x3aa05a)}else if(k==='arm'){G.box(0,-.3,0,.5,.6,.2,0xe07a24,0,.8,1);G.box(0,-.1,.09,.46,.07,.05,0xe9eef0)}else if(k==='cash'){G.box(0,-.08,0,.34,.1,.18,0x6fa36a);G.box(0,-.07,0,.08,.11,.19,0xe9dfb8)}return G.build()};this.pg={hp:g('hp'),arm:g('arm'),cash:g('cash'),2:GUNS[2],3:GUNS[3]};this.pm=new T.MeshLambertMaterial({vertexColors:true,emissive:0x443322});this.gm=new T.SpriteMaterial({map:glow('255,170,70'),transparent:true,opacity:.55,depthWrite:false,blending:T.AdditiveBlending});
     const kinds=[2,'hp',3,'arm','hp',2],L=Object.values(this.city.d.poi);let i=0;const h=this.player;this.addPick(2,h.x+Math.sin(h.h)*7,h.z+Math.cos(h.h)*7,1);for(const p of L)for(let k=0;k<2;k++)this.addPick(kinds[i++%6],p[0]+rnd(-14,14),p[1]+rnd(-14,14),1)}
-  addPick(k,x,z,keep,val){if(keep){let ok=false;for(let r=0;r<50&&!ok;r+=2.5)for(let a=0;a<6.28;a+=.8){const X=x+Math.sin(a)*r,Z=z+Math.cos(a)*r;if(this.city.terrain(X,Z)===0&&!this.city.spatial.collide({x:X,z:Z,y:0},.7)&&!this.inside(X,Z)){x=X;z=Z;ok=true;break}}if(!ok)return}
+  addPick(k,x,z,keep,val){if(keep){let ok=false;for(let r=0;r<50&&!ok;r+=2.5)for(let a=0;a<6.28;a+=.8){const X=x+Math.sin(a)*r,Z=z+Math.cos(a)*r;if(this.city.terrain(X,Z)===0&&!this.city.spatial.collide({x:X,z:Z,y:0},.7)&&!this.city.spatial.contains(X,Z)){x=X;z=Z;ok=true;break}}if(!ok)return}
     const m=new T.Mesh(this.pg[k],this.pm),s=new T.Sprite(this.gm);m.scale.setScalar(k===2||k===3?1.9:1);s.scale.setScalar(1.6);const g=new T.Group;g.add(m,s);const gy=this.city.spatial.ground(x,z,keep?0:this.pos.y).height+.75;g.position.set(x,gy+E(x,z),z);this.scene.add(g);this.picks.push({k,x,y:gy,z,g,m,keep,val,off:0,life:keep?1e9:40})}
   updPicks(dt){const p=this.player;for(const q of this.picks){if(q.off>0){q.off-=dt;if(q.off<=0)q.g.visible=true;continue}q.life-=dt;q.m.rotation.y+=dt*2;if(q.life<0){q.rm=1;this.scene.remove(q.g);continue}if(p.dead||p.car||Math.hypot(p.x-q.x,p.z-q.z)>1.2||Math.abs(p.y-q.y)>2)continue;let t;
       if(q.k==='hp'){if(p.hp>=100)continue;p.hp=Math.min(100,p.hp+50);t='Аптечка'}else if(q.k==='arm'){if(p.arm>=100)continue;p.arm=100;t='Защитный жилет'}else if(q.k==='cash'){this.money+=q.val;t='+'+q.val+' ₽'}else{const w=WEAPONS[q.k];const f=!p.has[q.k];p.has[q.k]=1;if(!p.mag[q.k])p.mag[q.k]=w.mag;p.ammo[q.k]+=w.mag*2;t=w.n;if(f)this.select(q.k)}
