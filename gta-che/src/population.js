@@ -13,6 +13,7 @@ export class Population {
   spawnPerson({ def, init } = {}) {
     const p = new Person(this.view, def);
     if (init) Object.assign(p, init);
+    if (init && init.weapon != null) p.setGun(init.weapon);
     return p;
   }
 }
@@ -20,6 +21,7 @@ export class Population {
 export function makeAIContext(game) {
   return {
     get city() { return game.city; },
+    get spatial() { return game.city.spatial; },
     get cars() { return game.cars; },
     get peds() { return game.peds; },
     get q() { return game.q; },

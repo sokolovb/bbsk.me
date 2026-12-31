@@ -32,7 +32,7 @@ export class BuildContext {
     this.vx = bind('vx');
     this.vz = bind('vz');
     this.vh = bind('vh');
-    this.collide = (o, r, t) => (city.spatial ? city.spatial.collide(o, r, t) : city.collide(o, r, t));
+    this.collide = (o, r, t) => city.spatial.collide(o, r, t);
     Object.defineProperty(this, 'ways', { get: () => city.ways });
     for (const k of ['ladya', 'rv', 'smoke', 'bridge', 'stacks', 'signs']) {
       Object.defineProperty(this, k, { get: () => city[k], set: v => { city[k] = v; }, configurable: true });
@@ -70,7 +70,7 @@ export class Catalog {
         const result = entry.build(ctx);
         for (const disc of entry.discovery || []) {
           if (!disc.name) continue;
-          if (!disc.force && (disc.poi || (city.d.poi && city.d.poi[disc.name]))) continue;
+          if (!disc.force && (disc.poi || (city.model.poi && city.model.poi[disc.name]))) continue;
           const b = entry.ids.length === 1 && city.model.buildings[entry.ids[0]];
           const base = disc.at || (b && b.center) || (Array.isArray(result) ? result : null);
           if (base) ctx.sights[disc.name] = base.map(Math.round);

@@ -38,7 +38,7 @@ export class Progress {
       ammo: s.ammo.slice(0, 4), mag: s.mag.slice(0, 4), has: s.has.slice(0, 4),
     });
     h.money = s.money;
-    h.found = [...s.found];
+    h.found = new Set(s.found);
     h.time = time;
     return { x: s.x, z: s.z, h: s.h, time, weapon: s.weapon, cameraYaw: s.h, clearHeat: true, exitVehicle: true };
   }
@@ -46,7 +46,7 @@ export class Progress {
   reset() {
     Object.assign(this.host.player, { hp: 100, arm: 0, st: 100, dead: false, out: null, ammo: [0, 0, 0, 0], mag: [0, 0, 0, 0], has: [1, 1, 0, 0] });
     this.host.money = 350;
-    this.host.found = [];
+    this.host.found = new Set();
     this.host.time = 14.2;
     return { weapon: 0, clearHeat: true, money: 350, time: 14.2, found: [] };
   }

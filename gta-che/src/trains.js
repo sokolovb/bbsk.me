@@ -268,7 +268,7 @@ function hitsBuilding(C,x,z,r){
 }
 
 export function buildTrains(C){
-  const poi=C.d.poi&&C.d.poi['Железнодорожный вокзал'];
+  const poi=C.model.poi&&C.model.poi['Железнодорожный вокзал'];
   if(!poi||!C.model.rails.length)return;
   const paths=stitch(C.model.rails).map(P=>{
     const tp=new TrackPath(P,{endInset:1e-4,center:'mid',yFn:(x,z)=>E(x,z)+RAIL}),hit=tp.closest(poi[0],poi[1]);

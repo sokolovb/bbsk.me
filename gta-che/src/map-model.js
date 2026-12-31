@@ -23,7 +23,7 @@ export class MapModel {
     for (let i = 0; i < d.wr.length; i += 2) { this.dep.fill(d.wr[i], k, k + d.wr[i + 1]); k += d.wr[i + 1]; }
 
     this.names = d.names;
-    this.poi = d.poi;
+    this.poi = Object.fromEntries(Object.entries(d.poi).map(([k, v]) => [k, Array.isArray(v) ? v.slice() : v]));
     this.svc = d.svc;
     this.areas = d.areas;
     this.trees = d.trees;

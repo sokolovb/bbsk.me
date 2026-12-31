@@ -21,7 +21,7 @@ export class City{
   async load(url,prog=()=>{}){
     const d=this.d=await(await fetch(url)).json();const tick=async(p,s)=>{prog(p,s);await new Promise(r=>setTimeout(r,15))};
     let archRows=[];try{const A=await(await fetch(url.replace(/city\.json(?:\?.*)?$/,'arches.json'))).json();archRows=A.a||[]}catch{archRows=[]}
-    this.model=new MapModel(d,archRows);this.spatial=new CitySpatial(this);this.catalog.bindModel(this.model);
+    this.model=new MapModel(d,archRows);this.poi=this.model.poi;this.spatial=new CitySpatial(this);this.catalog.bindModel(this.model);
     [this.x0,this.z0,this.x1,this.z1]=d.b;this.nx=Math.ceil((this.x1-this.x0)/CH);this.nz=Math.ceil((this.z1-this.z0)/CH);
     await tick(.15,'Замораживаем Шексну');this.initTerrain();initRelief(d,this.x0,this.z0,this.nx,this.nz);
     this.V=d.v;this.ways=this.model.roads;this.names=d.names;this.initGraph();
