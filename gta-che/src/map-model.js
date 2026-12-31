@@ -1,6 +1,6 @@
 import { decodeArches, indexArches } from './arches.js';
 import { makeRelief, level } from './relief.js';
-import { own, height } from './buildings.js';
+import { own, height, gone } from './buildings.js';
 import { cottage } from './cottages.js';
 export { FH, BW } from './style.js';
 
@@ -43,6 +43,7 @@ export class MapModel {
         sourceHeight: H / 10,
         height: height(bi) || H / 10,
         flags: fl,
+        removed: gone.has(bi),
         footprint: freezePts(P),
         center: Object.freeze([cx, cz]),
         level: L,

@@ -4,23 +4,26 @@ import * as X from './textures.js';
 import {buildLandmarks} from './landmarks.js';
 import {own,gone,height} from './buildings.js';
 import {cottage} from './cottages.js';
-import {decodeArches,indexArches,edgeGaps,inCorridor,nearMouth,snapArch} from './arches.js';
+import {edgeGaps,inCorridor,nearMouth,snapArch} from './arches.js';
 import {Trees} from './trees.js';
 import {Street,signAtlas} from './street.js';
-import {E,initRelief,bend,level} from './relief.js';
+import {MapModel} from './map-model.js';
+import {FH,BW} from './style.js';
+import {E,initRelief,bend} from './relief.js';
 import {buildTrains} from './trains.js';
 const ABS=()=>0;
 export const CH=240,WATER=-1.7;
 const COLD=new T.Color(0x8fc4ff),WARM=new T.Color(0xffffff);
 const EC=16,SC=32,XC=64;
 export class City{
-  constructor(scene){this.scene=scene;this.mats={};this.night={value:0};this.street=new Street(this);this.detR=130}
+  constructor(scene){this.scene=scene;this.mats={};this.night={value:0};this.street=new Street(this);this.detR=130;this.sights={}}
   async load(url,prog=()=>{}){
     const d=this.d=await(await fetch(url)).json();const tick=async(p,s)=>{prog(p,s);await new Promise(r=>setTimeout(r,15))};
-    try{const A=await(await fetch(url.replace(/city\.json(?:\?.*)?$/,'arches.json'))).json();d.arch=A.a||[]}catch{d.arch=[]}
+    let archRows=[];try{const A=await(await fetch(url.replace(/city\.json(?:\?.*)?$/,'arches.json'))).json();archRows=A.a||[]}catch{archRows=[]}
+    this.model=new MapModel(d,archRows);
     [this.x0,this.z0,this.x1,this.z1]=d.b;this.nx=Math.ceil((this.x1-this.x0)/CH);this.nz=Math.ceil((this.z1-this.z0)/CH);
     await tick(.15,'Замораживаем Шексну');this.initTerrain();initRelief(d,this.x0,this.z0,this.nx,this.nz);
-    this.V=d.v;this.ways=d.ways;this.names=d.names;this.initGraph();
+    this.V=d.v;this.ways=this.model.roads;this.names=d.names;this.initGraph();
     this.cur=null;this.chunks=[];for(let i=0;i<this.nx*this.nz;i++){const g=new T.Group();g.matrixAutoUpdate=false;this.scene.add(g);this.chunks.push({g,geos:{},cx:this.x0+(i%this.nx+.5)*CH,cz:this.z0+((i/this.nx|0)+.5)*CH})}
     this.makeMats();
     await tick(.25,'Засыпаем газоны снегом');this.paintGround();this.buildGround();
@@ -45,10 +48,10 @@ export class City{
   initGraph(){this.spec=new Map;this.out=[];this.pout=[];this.dcell=new Map;this.pcell=new Map;const n=this.V.length/3;
     for(let i=0;i<n;i++){this.out.push(null);this.pout.push(null)}
     this.roads=new Map;// все проезжие рёбра для «ближайшей улицы»
-    this.ways.forEach((w,wi)=>{const[c,nm,W,one,br,ids]=w;w.w=W/10;for(let i=0;i<ids.length-1;i++){const a=ids[i],b=ids[i+1],A=[this.vx(a),this.vz(a)],B=[this.vx(b),this.vz(b)],L=Math.hypot(A[0]-B[0],A[1]-B[1]);if(L<.05)continue;
+    this.ways.forEach((r,wi)=>{const c=r.class,nm=r.nameIndex,one=r.oneWay,br=r.bridge,ids=r.vertexIds;for(let i=0;i<ids.length-1;i++){const a=ids[i],b=ids[i+1],A=[this.vx(a),this.vz(a)],B=[this.vx(b),this.vz(b)],L=Math.hypot(A[0]-B[0],A[1]-B[1]);if(L<.05)continue;
         const ha=this.vh(a),hb=this.vh(b),mx=(A[0]+B[0])/2,mz=(A[1]+B[1])/2;
-        if(ha>.05||hb>.05||this.terrain(...A)<-.1||this.terrain(...B)<-.1||this.terrain(mx,mz)<-.1)this.addEdge(A,B,ha,hb,w.w/2+(c<=3?1.6:.3),br||(ha<.4&&hb<.4),wi);
-        const put=(m,o,a,b,rev)=>{const e={a,b,L,c,w:w.w,one,wi,nm,rev};(m[a]||(m[a]=[])).push(e);return e};
+        if(ha>.05||hb>.05||this.terrain(...A)<-.1||this.terrain(...B)<-.1||this.terrain(mx,mz)<-.1)this.addEdge(A,B,ha,hb,r.width/2+(c<=3?1.6:.3),br||(ha<.4&&hb<.4),wi);
+        const put=(m,o,a,b,rev)=>{const e={a,b,L,c,w:r.width,one,wi,nm,rev};(m[a]||(m[a]=[])).push(e);return e};
         const cell=(M,e)=>{const k=Math.floor(mx/XC)*4096+Math.floor(mz/XC);let q=M.get(k);if(!q)M.set(k,q=[]);q.push(e)};
         if(c<=3){cell(this.dcell,put(this.out,0,a,b,0));if(!one)cell(this.dcell,put(this.out,0,b,a,1))}
         if(c>=2||c===1){const e=put(this.pout,0,a,b,0);put(this.pout,0,b,a,1);cell(this.pcell,e)}}})}
@@ -127,9 +130,9 @@ export class City{
       let tx=ux+vx,tz=uz+vz;const l=Math.hypot(tx,tz);if(l<.2){tx=ux;tz=uz}else{tx/=l;tz/=l}const k=Math.min(1/Math.max(tx*ux+tz*uz,.4),1.8),nx=-tz*k,nz=tx*k;L+=l1;const p=(o)=>{const X=b[0]+nx*o,Z=b[1]+nz*o;return[X,this.deckY(X,Z,b[0],b[1],b[2])+y,Z]};R.push({p,L});if(hw>2.5)bd=Math.max(bd,Math.abs(p(off)[1]-(p(off-hw)[1]+p(off+hw)[1])/2))}
     const m=bd>.05?4:bd>.012?2:1;let prev=null;for(let i=0;i<n;i++){const row=[];for(let k=0;k<=m;k++)row.push(R[i].p(off-hw+2*hw*k/m));if(prev){const a=P[i-1],b=P[i],G=this.geo((b[0]+a[0])/2,(b[1]+a[1])/2,mat),l0=R[i-1].L*vs,l1=R[i].L*vs;for(let k=0;k<m;k++){const u0=hw*2*uvs*k/m,u1=hw*2*uvs*(k+1)/m;G.quad(prev[k],prev[k+1],row[k+1],row[k],cl,[u0,l0,u1,l0,u1,l1,u0,l1])}}prev=row}}
   disc(mat,x,z,r,y,color,h=0){const G=this.geo(x,z,mat),c=col(color),k=G.v(x,E(x,z)+h+y,z,0,1,0,x*.3,z*.3,c),n=10;for(let i=0;i<=n;i++){const a=i/n*6.28318,px=x+Math.sin(a)*r,pz=z+Math.cos(a)*r;G.v(px,this.deckY(px,pz,x,z,h)+y,pz,0,1,0,px*.3,pz*.3,c);if(i)G.i.push(k,k+i,k+i+1)}}
-  buildRoads(){const deg=new Uint8Array(this.V.length/3);for(const w of this.ways)if(w[0]<=3){const s=w[5];s.forEach((v,i)=>deg[v]+=i&&i<s.length-1?2:1)}this.deg=deg;
+  buildRoads(){const deg=new Uint8Array(this.V.length/3);for(const w of this.ways)if(w.class<=3){const s=w.vertexIds;s.forEach((v,i)=>deg[v]+=i&&i<s.length-1?2:1)}this.deg=deg;
     const mc=[0x85898e,0x8b8f94,0xa2a8ae,0xc3cad1];
-    this.ways.forEach((w,wi)=>{const[c,,,one,br,ids]=w,W=w.w,P=ids.map(v=>[this.vx(v),this.vz(v),this.vh(v)]),hw=W/2,e0=P[0],e1=P[P.length-1];
+    this.ways.forEach((w,wi)=>{const c=w.class,one=w.oneWay,br=w.bridge,ids=w.vertexIds,W=w.width,P=ids.map(v=>[this.vx(v),this.vz(v),this.vh(v)]),hw=W/2,e0=P[0],e1=P[P.length-1];
       if(c===5){const wide=W>4;this.strip(wide?'walk':'foot',P,hw,.05,wide?0xd3dae0:0xc6ced5);this.elev(P,hw+.2,br,wi,c);return}
       if(c===4){this.strip('serv',P,hw,.06,0xc0c7cd);for(const e of[e0,e1])this.disc('serv',e[0],e[1],hw,.06,0xc0c7cd,e[2]);this.elev(P,hw+.2,br,wi,c);return}
       this.strip('walk',P,hw+(c?2.3:1.6),.03,c?0xd2d9df:0xc2c9cf);this.strip('road',P,hw,.09,mc[c]);for(const e of[e0,e1]){this.disc('road',e[0],e[1],hw,.09,mc[c],e[2]);this.disc('walk',e[0],e[1],hw+(c?2.3:1.6),.03,c?0xd2d9df:0xc2c9cf,e[2])}
@@ -180,12 +183,12 @@ export class City{
   elevTram(P){let run=[];const go=()=>{if(run.length>1){this.strip('serv',run,3.6,.0,0x8f8c86);this.elev(run,3.6,1,-1,9)}run=[]};for(const p of P)p[2]>.3?run.push(p):go();go()}
   // ---------- здания
   buildBuildings(){this.walls=new Map;this.cyls=new Map;const pal=[[0xc79a5b,0x8fa98c,0xa5714f,0x7fa3b5,0xd8c58f],[0xf0d08a,0xe8b98a,0xf2e0b0,0xdfa58a,0xbfd0b8,0xf1e9da,0xe9c9b0],[0xd9a58c,0xcf9a86,0xe2c8b0,0xf0ddd0],[0xf2f0ea,0xdfe6ea,0xf0e2cc,0xd8e0d4,0xe8d5cc],[0xf6e7d2,0xf0f0f0,0xe6cfb8],[0xa7b4ba,0x8fa1ad,0xc4b9a4,0x9c8f84,0xb06f52],[0xc6b8a8,0xb39d8b,0xd2cabd],[0xffffff,0xe7dccb,0xcfdbe2]];
-    const fh=[3,3.6,3.05,3.05,3.05,7,3,3.6],bw=[3.4,3.4,3.3,3.2,3.4,6,3.4,4],roofc=[[0x7d4638,0x5d6b5a,0x70706e,0x8a5a3a],[0x8c4b3a,0x6e7a6a,0x808080],[0x77746f],[0x706e6a],[0x8a8783],[0x6d7276],[0x6a625a],[0x7b7d80]];
+    const fh=FH,bw=BW,roofc=[[0x7d4638,0x5d6b5a,0x70706e,0x8a5a3a],[0x8c4b3a,0x6e7a6a,0x808080],[0x77746f],[0x706e6a],[0x8a8783],[0x6d7276],[0x6a625a],[0x7b7d80]];
     const BP=[0x7d9aa6,0xb8a07a,0x9c7b68,0xd5d5cf,0x7f9a7c,0xc4b49a];const r=rng(12),pk=a=>a[r()*a.length|0];
-    this.arch=decodeArches(this.d.arch);this.archBy=indexArches(this.arch);
-    this.d.bld.forEach((b,bi)=>{const pp=b[4],q0=[];for(let i=0;i<pp.length;i+=2)q0.push([pp[i]/10,pp[i+1]/10]);b.L=level(q0,[q0.reduce((s,q)=>s+q[0],0)/q0.length,q0.reduce((s,q)=>s+q[1],0)/q0.length],own.has(bi)||cottage.has(bi)||b[3]?.012:.02);this.lift(b.L,()=>{const[st,H,,fl,p]=b;let h=height(bi)||H/10;const n=p.length/2,P=[];let cx=0,cz=0;for(let i=0;i<n;i++){P.push([p[i*2]/10,p[i*2+1]/10]);cx+=p[i*2]/10/n;cz+=p[i*2+1]/10/n}b.P=P;b.c=[cx,cz];
+    this.arch=this.model.arches;this.archBy=this.model.archBy;
+    this.model.buildings.forEach((b,bi)=>{this.lift(b.level,()=>{const st=b.style,fl=b.flags,P=b.footprint,n=P.length,cx=b.center[0],cz=b.center[1];let h=b.height;
       // случайные числа тратим и на убранный дом, и на перестроенные павильоны, чтобы у остальных домов не менялись цвета и вывески
-      if(gone.has(bi)||bi===2896||bi===2897){for(let i=0;i<4;i++)r();if(st===1||st===7)for(let i=0;i<n;i++){const a=P[i],c=P[(i+1)%n],L=Math.hypot(c[0]-a[0],c[1]-a[1]);this.street.shop(st,a,c,L,(c[1]-a[1])/L,-(c[0]-a[0])/L,true)}if(gone.has(bi)){b.P=[];return}}
+      if(gone.has(bi)||bi===2896||bi===2897){for(let i=0;i<4;i++)r();if(st===1||st===7)for(let i=0;i<n;i++){const a=P[i],c=P[(i+1)%n],L=Math.hypot(c[0]-a[0],c[1]-a[1]);this.street.shop(st,a,c,L,(c[1]-a[1])/L,-(c[0]-a[0])/L,true)}if(gone.has(bi))return}
       const mine=own.has(bi)||cottage.has(bi),skip=fl||mine;if(fl&&!mine)h=9;const gaps=skip?null:this.archBy.get(bi);if(gaps)for(const arch of gaps)snapArch(arch,P,st,h);const wh=cottage.has(bi)?6.4:h;
       for(let i=0;i<n;i++){const a=P[i],c=P[(i+1)%n];this.addSplitWall(a,c,wh,gaps?edgeGaps(P,i,gaps):null)}this.skirt(b,mine||fl||st===0||st===6?.03:.07,mine?0x8d8a84:0x77726a,gaps);
       if(gaps)for(const arch of gaps)this.drawArch(arch,h);
@@ -207,7 +210,7 @@ export class City{
   /** Тень у стены ложится на землю, а не на пол дома */
   ao(cx,cz,c,a,nx,nz,gaps){this.lift(null,()=>{const G=this.geo(cx,cz,'ao'),L=Math.hypot(a[0]-c[0],a[1]-c[1])||1,n=Math.max(1,Math.ceil(L/10)),P=(t,o)=>[lerp(c[0],a[0],t)+nx*o,.13,lerp(c[1],a[1],t)+nz*o];for(let i=0;i<n;i++){const t0=i/n,t1=(i+1)/n;if(gaps&&gaps.some(g=>{const s0=1-g[1]/L,s1=1-g[0]/L;return t1>s0&&t0<s1}))continue;G.quad(P(t0,2),P(t1,2),P(t1,0),P(t0,0),0xffffff,[0,0,1,0,1,1,0,1])}})}
   /** Цоколь до земли там, где дом стоит на склоне */
-  skirt(b,o,cl,arch){if(b.L.hang<.04)return;const P=b.P,G=this.geo(...b.c,'plain');for(let i=0;i<P.length;i++){const a=P[i],c=P[(i+1)%P.length],L=Math.hypot(c[0]-a[0],c[1]-a[1]);if(L<.05)continue;const nx=(c[1]-a[1])/L*o,nz=-(c[0]-a[0])/L*o,n=Math.max(1,Math.ceil(L/10)),V=t=>{const x=lerp(c[0],a[0],t)+nx,z=lerp(c[1],a[1],t)+nz;return[x,Math.min(0,E(x,z)-b.L(x,z))-.3,z]};const gaps=arch?edgeGaps(P,i,arch):null;for(let k=0;k<n;k++){const t0=k/n,t1=(k+1)/n;if(gaps&&gaps.some(g=>{const s0=1-g[1]/L,s1=1-g[0]/L;return t1>s0&&t0<s1}))continue;const u=V(t0),v=V(t1);if(Math.min(u[1],v[1])>-.31)continue;G.quad(u,v,[v[0],.02,v[2]],[u[0],.02,u[2]],cl)}}}
+  skirt(b,o,cl,arch){if(b.level.hang<.04)return;const P=b.footprint,G=this.geo(...b.center,'plain');for(let i=0;i<P.length;i++){const a=P[i],c=P[(i+1)%P.length],L=Math.hypot(c[0]-a[0],c[1]-a[1]);if(L<.05)continue;const nx=(c[1]-a[1])/L*o,nz=-(c[0]-a[0])/L*o,n=Math.max(1,Math.ceil(L/10)),V=t=>{const x=lerp(c[0],a[0],t)+nx,z=lerp(c[1],a[1],t)+nz;return[x,Math.min(0,E(x,z)-b.level(x,z))-.3,z]};const gaps=arch?edgeGaps(P,i,arch):null;for(let k=0;k<n;k++){const t0=k/n,t1=(k+1)/n;if(gaps&&gaps.some(g=>{const s0=1-g[1]/L,s1=1-g[0]/L;return t1>s0&&t0<s1}))continue;const u=V(t0),v=V(t1);if(Math.min(u[1],v[1])>-.31)continue;G.quad(u,v,[v[0],.02,v[2]],[u[0],.02,u[2]],cl)}}}
   addSplitWall(a,c,h,gaps){if(!gaps||!gaps.length){this.addWall(a[0],a[1],c[0],c[1],h);return}const L=Math.hypot(c[0]-a[0],c[1]-a[1])||1;let s=0;const put=(s0,s1,hh,y)=>{if(s1-s0<.08)return;this.addWall(a[0]+(c[0]-a[0])*s0/L,a[1]+(c[1]-a[1])*s0/L,a[0]+(c[0]-a[0])*s1/L,a[1]+(c[1]-a[1])*s1/L,hh,y)};
     for(const g of gaps){put(s,g[0],h);put(g[0],g[1],h,g[2]);s=g[1]}put(s,L,h)}
   facadeGaps(G,a,c,L,h,tint,o,u,v,v0,gaps){const at=s=>[lerp(a[0],c[0],s/L),lerp(a[1],c[1],s/L)];const quad=(s0,s1,y0,y1)=>{if(s1-s0<.05||y1-y0<.05)return;const p0=at(s0),p1=at(s1),ua=o+u*(1-s1/L),ub=o+u*(1-s0/L),va=v0+v*y0/h,vb=v0+v*y1/h;G.quad([p1[0],y0,p1[1]],[p0[0],y0,p0[1]],[p0[0],y1,p0[1]],[p1[0],y1,p1[1]],tint,[ua,va,ub,va,ub,vb,ua,vb])};
@@ -228,14 +231,14 @@ export class City{
     const pool=new T.PlaneGeometry(17,17);pool.rotateX(-Math.PI/2);pool.translate(0,.2,3);const halo=new T.PlaneGeometry(2.4,2.4);halo.translate(0,8.3,2.1);
     const gt=X.glow();this.poolMat=new T.MeshBasicMaterial({map:gt,color:0xffb866,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-9,polygonOffsetUnits:-40,fog:true});
     this.haloMat=new T.PointsMaterial({map:gt,color:0xffc680,size:3.2,transparent:true,opacity:0,blending:T.AdditiveBlending,depthWrite:false});const by=new Map;
-    for(const w of this.ways){if(w[0]>2&&!(w[0]===3&&w[1]))continue;const ids=w[5],step=w[0]<=1?34:42;let acc=step/2,s=1;for(let i=0;i<ids.length-1;i++){const ax=this.vx(ids[i]),az=this.vz(ids[i]),dx=this.vx(ids[i+1])-ax,dz=this.vz(ids[i+1])-az,L=Math.hypot(dx,dz);while(acc<L){const t=acc/L,k=(w[3]?1:s)*(w.w/2+1.2);s=-s;acc+=step;const x=ax+dx*t-dz/L*k,z=az+dz*t+dx/L*k,m0=this.mid([ax,az,this.vh(ids[i])],[ax+dx,az+dz,this.vh(ids[i+1])],t),h=this.deckY(x,z,m0[0],m0[1],m0[2]),fl=m0[2]<.3;const nr=this.nearestRoad(x,z,40);if(nr&&nr.d<nr.e.w/2+.4)continue;const c=this.chunk(x,z);if(!by.has(c))by.set(c,[]);by.get(c).push([x,h,z,Math.atan2((dz/L)*k,(-dx/L)*k),fl])}acc-=L}}
+    for(const w of this.ways){if(w.class>2&&!(w.class===3&&w.nameIndex))continue;const ids=w.vertexIds,step=w.class<=1?34:42;let acc=step/2,s=1;for(let i=0;i<ids.length-1;i++){const ax=this.vx(ids[i]),az=this.vz(ids[i]),dx=this.vx(ids[i+1])-ax,dz=this.vz(ids[i+1])-az,L=Math.hypot(dx,dz);while(acc<L){const t=acc/L,k=(w.oneWay?1:s)*(w.width/2+1.2);s=-s;acc+=step;const x=ax+dx*t-dz/L*k,z=az+dz*t+dx/L*k,m0=this.mid([ax,az,this.vh(ids[i])],[ax+dx,az+dz,this.vh(ids[i+1])],t),h=this.deckY(x,z,m0[0],m0[1],m0[2]),fl=m0[2]<.3;const nr=this.nearestRoad(x,z,40);if(nr&&nr.d<nr.e.w/2+.4)continue;const c=this.chunk(x,z);if(!by.has(c))by.set(c,[]);by.get(c).push([x,h,z,Math.atan2((dz/L)*k,(-dx/L)*k),fl])}acc-=L}}
     const m=new T.Matrix4,q=new T.Quaternion,up=new T.Vector3(0,1,0),one=new T.Vector3(1,1,1);this.lampPos=[];
     for(const[c,L]of by){const I=new T.InstancedMesh(geo,this.mats.plain,L.length),J=new T.InstancedMesh(pool,this.poolMat,L.length),pp=[];L.forEach((p,i)=>{m.compose(new T.Vector3(p[0],p[1],p[2]),q.setFromAxisAngle(up,p[3]),one);I.setMatrixAt(i,m);if(p[4]){const e=m.elements,gx=(E(p[0]+8,p[2])-E(p[0]-8,p[2]))/16,gz=(E(p[0],p[2]+8)-E(p[0],p[2]-8))/16;for(const k of[0,4,8])e[k+1]+=gx*e[k]+gz*e[k+2]}J.setMatrixAt(i,m);pp.push(p[0]+Math.sin(p[3])*2.1,p[1]+8.25,p[2]+Math.cos(p[3])*2.1);this.addCyl(p[0],p[2],.12);if((i+(p[0]|0))%3===0)for(let k=0;k<8;k++){const a=k/8*6.283,X=Math.cos(p[3]),Z=-Math.sin(p[3]);this.lift(ABS,()=>this.street.bulb(p[0]+X*Math.cos(a)*.5,p[1]+6.2+Math.sin(a)*.5,p[2]+Z*Math.cos(a)*.5,k%2?COLD:WARM,.7))}});I.castShadow=true;for(const k of[I,J]){k.computeBoundingSphere();k.matrixAutoUpdate=false;c.g.add(k)}J.renderOrder=3;const pg=new T.BufferGeometry;pg.setAttribute('position',new T.Float32BufferAttribute(pp,3));c.g.add(new T.Points(pg,this.haloMat));c.pool=J}}
   // ---------- карта для интерфейса
   paintRoadsOnMap(){const s=this.ms,c=document.createElement('canvas');c.width=this.gc.width;c.height=this.gc.height;const g=c.getContext('2d');g.fillStyle='#4b565f';g.fillRect(0,0,c.width,c.height);const C=['#525d66','#4d5358','#58656f','#46565c','#55606a','#5d6b76'];for(const[k,p]of this.d.areas){g.fillStyle=C[k];this.areaPath(g,p);g.fill()}
     g.fillStyle='#8fb6c8';for(let j=0;j<this.dh;j++)for(let i=0;i<this.dw;i++)if(this.dep[j*this.dw+i])g.fillRect(i*this.ds*s,j*this.ds*s,this.ds*s+.6,this.ds*s+.6);
-    g.fillStyle='#7d8488';for(const b of this.d.bld){g.beginPath();for(const p of b.P)g.lineTo((p[0]-this.x0)*s,(p[1]-this.z0)*s);g.fill()}
-    g.lineCap=g.lineJoin='round';for(const k of[5,4,3,2,1,0])for(const w of this.ways)if(w[0]===k){g.strokeStyle=['#ffb14a','#f1cf8a','#e3e0d6','#c9c7c0','#8f8f8a','#66705f'][k];g.lineWidth=[6,5,3.6,2.8,1.4,.7][k];g.beginPath();for(const v of w[5])g.lineTo((this.vx(v)-this.x0)*s,(this.vz(v)-this.z0)*s);g.stroke()}
+    g.fillStyle='#7d8488';for(const b of this.model.buildings){if(b.removed)continue;g.beginPath();for(const p of b.footprint)g.lineTo((p[0]-this.x0)*s,(p[1]-this.z0)*s);g.fill()}
+    g.lineCap=g.lineJoin='round';for(const k of[5,4,3,2,1,0])for(const w of this.ways)if(w.class===k){g.strokeStyle=['#ffb14a','#f1cf8a','#e3e0d6','#c9c7c0','#8f8f8a','#66705f'][k];g.lineWidth=[6,5,3.6,2.8,1.4,.7][k];g.beginPath();for(const v of w.vertexIds)g.lineTo((this.vx(v)-this.x0)*s,(this.vz(v)-this.z0)*s);g.stroke()}
     g.strokeStyle='#c4543c';g.lineWidth=1.2;for(const P of this.tramPaths){g.beginPath();for(const p of P)g.lineTo((p[0]-this.x0)*s,(p[1]-this.z0)*s);g.stroke()}this.map=c}
   update(x,z,dt,R){for(const c of this.chunks){const dx=Math.max(Math.abs(c.cx-x)-CH/2,0),dz=Math.max(Math.abs(c.cz-z)-CH/2,0);c.g.visible=dx*dx+dz*dz<R*R}
     const n=this.night.value;for(const m of this.lit)m.emissiveIntensity=n*1.05;this.mats.signs.emissiveIntensity=.12+n*.95;this.street.update(x,z,dt,n,this.detR);this.tr.update(x,z);this.poolMat.opacity=n*.42;this.haloMat.opacity=n*.9;this.haloMat.visible=this.poolMat.visible=n>.03}

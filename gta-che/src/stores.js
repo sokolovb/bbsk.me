@@ -35,9 +35,9 @@ function kioskFits(G,mx,mz,nx,nz){
 }
 function pickSpot(G,seed,taken){
   const C=G.city;let best=null,bd=1e9;
-  for(const b of C.d.bld){
-    if(!b.P||Math.hypot(b.c[0]-seed.x,b.c[1]-seed.z)>280)continue;
-    const P=b.P;
+  for(const b of C.model.buildings){
+    if(b.removed||Math.hypot(b.center[0]-seed.x,b.center[1]-seed.z)>280)continue;
+    const P=b.footprint;
     for(let i=0;i<P.length;i++){
       const a=P[i],c=P[(i+1)%P.length],L=Math.hypot(c[0]-a[0],c[1]-a[1]);if(L<7.5)continue;
       const mx=(a[0]+c[0])/2,mz=(a[1]+c[1])/2;let nx=(c[1]-a[1])/L,nz=-(c[0]-a[0])/L;

@@ -67,4 +67,4 @@ export function buildRechVokzal(C){const k=new K(C,467,403,.122);C.lift(()=>0,()
   // борт понтона держит тех, кто на льду; проём под сходни не нужен, они выше
   for(const[a,b,c,d]of[[-32.5,-7.5,32.5,-7.5],[32.5,-7.5,32.5,7.5],[32.5,7.5,-32.5,7.5],[-32.5,7.5,-32.5,-7.5]])w(a,b,c,d,.2);
   for(const s of[-1,1]){const u=s*2.8,v=s*WX;w(u,-WB,v,-WB,9);w(v,-WB,v,WB,9);w(v,WB,u,WB,9);w(u,WB,u,-WB,3.2)}for(const s of[-1,1])w(-2.8,s*WB,2.8,s*WB,9,U-.2);
-  const o=k.p(0,0,-10);C.d.sights['Речной вокзал']=[Math.round(o[0]),Math.round(o[2])];C.rv=k})}
+  const o=k.p(0,0,-10);C.sights['Речной вокзал']=[Math.round(o[0]),Math.round(o[2])];C.rv=k})}

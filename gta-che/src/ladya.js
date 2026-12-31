@@ -4,7 +4,7 @@ import {E} from './relief.js';
 /** Травяная ладья на кольце Архангельской и Краснодонцев. Размеры сняты с фотографий: корпус 9,2 × 3,9 м, клумба 14,5 м, мачта 10,8 м */
 const LEN=4.6,HW=1.95,BASE=.45,SNOW=0xeef4fa,mix=(a,b,t)=>{a=col(a);b=col(b);return[lerp(a[0],b[0],t),lerp(a[1],b[1],t),lerp(a[2],b[2],t)]},smooth=(a,b,x)=>{x=clamp((x-a)/(b-a),0,1);return x*x*(3-2*x)};
 /** Середина кольца: центр масс замкнутой дороги рядом с точкой и радиус островка внутри неё */
-function ring(C,x,z){for(const w of C.ways){const q=w[5];if(q.length<9||q[0]!==q[q.length-1])continue;let A=0,X=0,Z=0;for(let i=0;i<q.length-1;i++){const a=C.vx(q[i]),b=C.vz(q[i]),c=C.vx(q[i+1]),d=C.vz(q[i+1]),k=a*d-c*b;A+=k;X+=(a+c)*k;Z+=(b+d)*k}X/=3*A;Z/=3*A;if(Math.hypot(X-x,Z-z)>25)continue;let r=1e9;for(const v of q)r=Math.min(r,Math.hypot(C.vx(v)-X,C.vz(v)-Z));return[X,Z,r-w.w/2]}return null}
+function ring(C,x,z){for(const w of C.ways){const q=w.vertexIds;if(q.length<9||q[0]!==q[q.length-1])continue;let A=0,X=0,Z=0;for(let i=0;i<q.length-1;i++){const a=C.vx(q[i]),b=C.vz(q[i]),c=C.vx(q[i+1]),d=C.vz(q[i+1]),k=a*d-c*b;A+=k;X+=(a+c)*k;Z+=(b+d)*k}X/=3*A;Z/=3*A;if(Math.hypot(X-x,Z-z)>25)continue;let r=1e9;for(const v of q)r=Math.min(r,Math.hypot(C.vx(v)-X,C.vz(v)-Z));return[X,Z,r-w.width/2]}return null}
 /** Полотнище паруса (волны и чайки) и шесть щитов со зверями на одном холсте */
 function cloth(){const c=document.createElement('canvas');c.width=512;c.height=1024;const g=c.getContext('2d'),r=rng(5);
   const B=['#d9a92c','#3f86b8','#b5665c','#3f86b8','#d08a35','#3f86b8','#d3a22c'],Y=[0,120,290,440,580,745,880,1024];B.forEach((f,i)=>{g.fillStyle=f;g.beginPath();g.moveTo(0,1024);g.lineTo(0,Y[i]);for(let k=0;k<5;k++)g.quadraticCurveTo(k*51+25,Y[i]-(i?46:0),k*51+51,Y[i]);g.lineTo(256,1024);g.fill()});
@@ -54,4 +54,4 @@ export function buildLadya(C){const o=ring(C,3417,-1044);if(!o){console.error('�
     const g=F.build(),tx=cloth(),me=new T.Mesh(g,new T.MeshLambertMaterial({map:tx,side:T.DoubleSide,alphaTest:.5}));me.castShadow=true;me.matrixAutoUpdate=false;C.chunk(x,z).g.add(me)});
   // клумбу не переехать; стены корпуса держат пули и камеру
   for(let i=0;i<20;i++){const a=i*.31416,b=a+.31416;C.addWall(x+Math.sin(a)*7.3,z+Math.cos(a)*7.3,x+Math.sin(b)*7.3,z+Math.cos(b)*7.3,1.1)}const H=[];for(let i=0;i<12;i++){const a=i/12*6.283,p=P(Math.cos(a)*LEN*.96,Math.sin(a)*HW*.95,0);H.push(p)}H.forEach((a,i)=>{const b=H[(i+1)%12];C.addWall(a[0],a[2],b[0],b[2],3)});
-  d.sights['Травяная ладья']=[Math.round(x),Math.round(z)]}
+  C.sights['Травяная ладья']=[Math.round(x),Math.round(z)]}

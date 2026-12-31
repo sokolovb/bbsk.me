@@ -5,10 +5,10 @@ import {E} from './relief.js';
 const RAIL=.14, GAP=.85;
 const WIN=0x1a2830, STEEL=0x3a3e42, DARK=0x1c1e20, SNOW=0xe8eef4;
 
-function dens(raw,max=8){
+function dens(rawPts,max=8){
   const o=[];
-  for(let i=0;i<raw.length;i+=2){
-    const x=raw[i]/10,z=raw[i+1]/10;
+  for(let i=0;i<rawPts.length;i++){
+    const x=rawPts[i][0],z=rawPts[i][1];
     if(o.length){
       const l=o[o.length-1],L=Math.hypot(x-l[0],z-l[1]),n=Math.floor(L/max);
       for(let k=1;k<=n;k++)o.push([lerp(l[0],x,k/(n+1)),lerp(l[1],z,k/(n+1))]);
@@ -288,9 +288,9 @@ function addSolid(C,cars){
 function hitsBuilding(C,x,z,r){
   const o={x,z,y:0};
   if(C.collide(o,r,false))return true;
-  for(const b of C.d.bld){
-    if(!b.c||Math.hypot(b.c[0]-x,b.c[1]-z)>80)continue;
-    let k=false;const P=b.P;if(!P||!P.length)continue;
+  for(const b of C.model.buildings){
+    if(b.removed||Math.hypot(b.center[0]-x,b.center[1]-z)>80)continue;
+    let k=false;const P=b.footprint;if(!P||!P.length)continue;
     for(let i=0,j=P.length-1;i<P.length;j=i++)if((P[i][1]>z)!==(P[j][1]>z)&&x<(P[j][0]-P[i][0])*(z-P[i][1])/(P[j][1]-P[i][1])+P[i][0])k=!k;
     if(k)return true;
   }
@@ -299,8 +299,8 @@ function hitsBuilding(C,x,z,r){
 
 export function buildTrains(C){
   const poi=C.d.poi&&C.d.poi['Железнодорожный вокзал'];
-  if(!poi||!C.d.rail)return;
-  const paths=stitch(C.d.rail).map(P=>{
+  if(!poi||!C.model.rails.length)return;
+  const paths=stitch(C.model.rails).map(P=>{
     const cum=cumOf(P),hit=closestS(P,cum,poi[0],poi[1]);
     return{P,cum,len:cum[cum.length-1],d:hit.d,s:hit.s,p:at(P,cum,hit.s)};
   }).filter(t=>t.d<88&&t.len>220).sort((a,b)=>a.d-b.d);

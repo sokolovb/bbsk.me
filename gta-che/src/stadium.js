@@ -28,8 +28,8 @@ export function onStadiumGround(C,x,z){
   const ca=Math.max(TC[0]-TS,Math.min(TC[0]+TS,a));
   if(Math.hypot(a-ca,b-TC[1])<ROI+1.2)return true;
   for(const id of[3915,3916,3917]){
-    const p=C.d.bld[id]&&C.d.bld[id][4];if(!p)continue;
-    const P=[];for(let i=0;i<p.length;i+=2)P.push([p[i]/10,p[i+1]/10]);
+    const b=C.model.buildings[id];if(!b||!b.footprint.length)continue;
+    const P=b.footprint;
     if(inPoly(P,x,z))return true;
   }
   return false;

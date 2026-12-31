@@ -29,8 +29,8 @@ const at=(o,u,v)=>[o.cu*o.ux+o.cv*o.vx+o.ux*u+o.vx*v, o.cu*o.uz+o.cv*o.vz+o.uz*u
 
 function roadFace(C,b){
   let best=null;
-  for(let i=0;i<b.P.length;i++){
-    const e=edge(b.P,i);if(e.L<3.4)continue;
+  for(let i=0;i<b.footprint.length;i++){
+    const e=edge(b.footprint,i);if(e.L<3.4)continue;
     const q=C.nearestRoad(e.c[0]+e.nx*7,e.c[1]+e.nz*7,48),s=q?q.d:48;
     if(!best||s<best.s)best={s,e,i};
   }
@@ -38,12 +38,12 @@ function roadFace(C,b){
 }
 
 function walls(C,b,H,col,face,opt){
-  const P=b.P,n=P.length;
+  const P=b.footprint,n=P.length;
   for(let i=0;i<n;i++){
     const e=edge(P,i),L=e.L;if(L<.35)continue;
-    const k=new K(C,e.c[0],e.c[1],Math.atan2(e.nx,e.nz),b.c);
+    const k=new K(C,e.c[0],e.c[1],Math.atan2(e.nx,e.nz),b.center);
     k.wall(0,L,0,H,0,col,'plank',.55);
-    const u=k.p(0,0,0),v=k.p(L,0,0);C.ao(...b.c,[u[0],u[2]],[v[0],v[2]],k.s,k.c);
+    const u=k.p(0,0,0),v=k.p(L,0,0);C.ao(...b.center,[u[0],u[2]],[v[0],v[2]],k.s,k.c);
     k.plate(L/2,0,L+.16,.55,.08,PLINTH);
     k.plate(L/2,H-.16,L+.2,.16,.12,TRIM);
     const street=face&&i===face.i;
@@ -83,7 +83,7 @@ function faceUp(G,pts,col){
 }
 
 function gableRoof(C,b,o,H,col,siding){
-  const G=C.geo(...b.c,'stuc'),S=C.geo(...b.c,'plank'),ov=.38;
+  const G=C.geo(...b.center,'stuc'),S=C.geo(...b.center,'plank'),ov=.38;
   const halfL=o.L/2+ov, halfW=o.W/2+ov;
   const rise=Math.max(3.8, Math.min(o.W*.9, 5.4));
   const P=(u,v,y)=>{const p=at(o,u,v);return[p[0],y,p[1]]};
@@ -104,9 +104,9 @@ function gableRoof(C,b,o,H,col,siding){
 function crossGable(C,b,o,H,face,col,siding){
   if(!face)return;
   const e=face.e;
-  const k=new K(C,e.c[0],e.c[1],Math.atan2(e.nx,e.nz),b.c);
+  const k=new K(C,e.c[0],e.c[1],Math.atan2(e.nx,e.nz),b.center);
   const n=e.L>28?3:e.L>16?2:1;
-  const G=C.geo(...b.c,'stuc'), S=C.geo(...b.c,'plank');
+  const G=C.geo(...b.center,'stuc'), S=C.geo(...b.center,'plank');
   for(let i=0;i<n;i++){
     const a=e.L*(i+1)/(n+1), w=Math.min(5.2,e.L/(n+.8)), proj=2.1;
     const y0=H-.22, rise=3.05+(i%2)*.55, y1=y0+rise;
@@ -118,7 +118,7 @@ function crossGable(C,b,o,H,face,col,siding){
     const m=(P,Q,t)=>[P[0]+(Q[0]-P[0])*t,P[1]+(Q[1]-P[1])*t+.03,P[2]+(Q[2]-P[2])*t];
     faceUp(G,[m(A,R0,.5),m(D,R1,.5),R1,R0],SNOW);
     S.tri([D[0],y0,D[2]],[Cc[0],y0,Cc[2]],[R1[0],y1-.03,R1[2]],siding);
-    const g=new K(C,(D[0]+Cc[0])/2,(D[2]+Cc[2])/2,Math.atan2(e.nx,e.nz),b.c);
+    const g=new K(C,(D[0]+Cc[0])/2,(D[2]+Cc[2])/2,Math.atan2(e.nx,e.nz),b.center);
     g.tri([-.5,y0+.4,.06],[.5,y0+.4,.06],[0,y0+1.2,.06],0x243038);
     g.tri([-.64,y0+.3,.03],[.64,y0+.3,.03],[0,y0+1.38,.03],TRIM);
   }
@@ -126,13 +126,13 @@ function crossGable(C,b,o,H,face,col,siding){
 
 function conservatory(C,b,face){
   if(!face||face.e.L<7)return;
-  const e=face.e,k=new K(C,e.c[0],e.c[1],Math.atan2(e.nx,e.nz),b.c);
+  const e=face.e,k=new K(C,e.c[0],e.c[1],Math.atan2(e.nx,e.nz),b.center);
   const a=Math.min(e.L-2.2, Math.max(2.2,e.L*.78)), w=3.1, d=2.3, h=2.7;
   k.box(a,0,d/2+.05,w,.12,d,0xd5d0c6);
   for(const s of[-1,1])k.box(a+s*w/2, .12, d/2, .08, h, d, 0x2c3338);
   k.box(a,.12,d,.08,h,w,0x2c3338);
   // стекло
-  const G=C.geo(...b.c,'plain2');
+  const G=C.geo(...b.center,'plain2');
   const p=(u,y,v)=>{const q=k.p(u,y,v);return q};
   G.quad(p(a-w/2,.2,.08),p(a+w/2,.2,.08),p(a+w/2,h,.08),p(a-w/2,h,.08),0xb7d0dc);
   G.quad(p(a-w/2,.2,d),p(a+w/2,.2,d),p(a+w/2,h,d),p(a-w/2,h,d),0xc5dbe4);
@@ -172,7 +172,7 @@ function ironFence(C,pts,solid){
 }
 
 function plot(C,b,solid){
-  let ring;try{ring=off(b.P,2.8)}catch{return}
+  let ring;try{ring=off(b.footprint,2.8)}catch{return}
   const pts=ring.map(p=>[p[0],p[1]]);pts.push(pts[0].slice());
   ironFence(C,pts,solid);
 }
@@ -189,7 +189,7 @@ function fir(C,x,z){
 }
 
 function yardTrees(C,b,q){
-  let ring;try{ring=off(b.P,1.5)}catch{return}
+  let ring;try{ring=off(b.footprint,1.5)}catch{return}
   const n=q()<.55?2:1;
   for(let i=0;i<n;i++){
     const p=ring[(q()*ring.length)|0];
@@ -199,12 +199,12 @@ function yardTrees(C,b,q){
 }
 
 function one(C,bi){
-  const b=C.d.bld[bi];if(!b||!b.P||b.P.length<3)return;
+  const b=C.model.buildings[bi];if(!b||b.footprint.length<3)return;
   const q=rng(bi*17+3), col=SIDE[q()*SIDE.length|0], face=roadFace(C,b);
   const H=6.55, opt={garage:q()<.55, balcony:q()<.5, glass:q()<.45};
   const roof=q()<.5?ROOF:ROOF2, solid=q()<.34;
-  const o=obb(b.P);
-  C.lift(b.L,()=>{
+  const o=obb(b.footprint);
+  C.lift(b.level,()=>{
     walls(C,b,H,col,face,opt);
     gableRoof(C,b,o,H,roof,col);
     crossGable(C,b,o,H,face,roof,col);
